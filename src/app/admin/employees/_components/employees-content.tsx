@@ -171,11 +171,6 @@ export function EmployeesContent() {
         />
       )}
 
-      <p className="text-xs text-muted-foreground">
-        Karyawan nonaktif tidak dapat masuk, tetapi absensi yang sudah tercatat tetap dapat ditinjau
-        pada menu Absensi.
-      </p>
-
       <EmployeeFormSheet open={formOpen} onOpenChange={setFormOpen} />
       <DeactivateEmployeeDialog
         employee={deactivatingEmployee}

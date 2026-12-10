@@ -40,7 +40,7 @@ export function CompanySwitcher({ className }: { className?: string }) {
     return (
       <span
         className={cn(
-          "inline-flex h-9 w-full min-w-0 items-center gap-2 rounded-full border border-border/70 bg-muted/60 px-2.5 md:w-auto md:shrink-0",
+          "inline-flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full border border-border/70 bg-muted/60 px-2.5 md:w-auto md:max-w-none md:flex-none md:shrink-0",
           className,
         )}
       >
@@ -66,7 +66,7 @@ export function CompanySwitcher({ className }: { className?: string }) {
           aria-label={`Perusahaan aktif: ${companyLabel}`}
           title={`Perusahaan aktif: ${companyLabel}`}
           className={cn(
-            "h-9 w-full min-w-0 gap-2 rounded-full border-border/70 bg-muted/60 px-2.5 hover:bg-muted md:w-auto md:shrink-0",
+            "h-9 min-w-0 flex-1 max-w-60 gap-2 rounded-full border-border/70 bg-muted/60 px-2.5 hover:bg-muted md:w-auto md:max-w-none md:flex-none",
             className,
           )}
         >

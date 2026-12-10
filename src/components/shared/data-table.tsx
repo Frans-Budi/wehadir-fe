@@ -71,8 +71,6 @@ export function DataTable<TData extends RowData>({
   })
 
   const safePageCount = Math.max(1, pageCount)
-  const start = total === 0 ? 0 : pageIndex * pageSize + 1
-  const end = Math.min(total, (pageIndex + 1) * pageSize)
   const hasMobileView = Boolean(mobileRow)
 
   return (
@@ -164,10 +162,8 @@ export function DataTable<TData extends RowData>({
         </div>
       )}
 
-      <div className="flex flex-col gap-3 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-muted-foreground">
-          Menampilkan {start}–{end} dari {total} data
-        </p>
+      <div className="flex flex-col items-center gap-3 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-muted-foreground">{total} data</p>
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
