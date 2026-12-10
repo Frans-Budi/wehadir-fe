@@ -188,11 +188,19 @@ function handleLogin(db: MockDb, body: unknown): AuthResponse {
   const password = String(input.password ?? "")
 
   const user = db.users.find((item) => item.email.toLowerCase() === email)
-  if (!user || user.password !== password || !user.isActive) {
+  if (!user || user.password !== password) {
     throw new ApiError(
       401,
       "INVALID_CREDENTIALS",
       "Email atau password salah.",
+    )
+  }
+
+  if (!user.isActive) {
+    throw new ApiError(
+      403,
+      "ACCOUNT_INACTIVE",
+      "Akun ini nonaktif. Hubungi HR untuk mengaktifkan kembali.",
     )
   }
 
