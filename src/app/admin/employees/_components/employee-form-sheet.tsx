@@ -88,9 +88,7 @@ export function EmployeeFormSheet({
       <SheetContent side={isMobile ? "bottom" : "right"}>
         <SheetHeader className="pr-14">
           <SheetTitle>Tambah karyawan</SheetTitle>
-          <SheetDescription>
-            Buat data master karyawan. Akun login dikelola terpisah oleh backend.
-          </SheetDescription>
+          <SheetDescription>Buat data master karyawan</SheetDescription>
         </SheetHeader>
 
         <form

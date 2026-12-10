@@ -1,23 +1,19 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useEffect, useState } from "react"
-import { Controller, useForm } from "react-hook-form"
-import { toast } from "sonner"
-import { HugeiconsIcon } from "@hugeicons/react"
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Alert02Icon,
   CheckmarkCircle02Icon,
   Login03Icon,
   Logout03Icon,
-} from "@hugeicons/core-free-icons"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
-import {
-  Field,
-  FieldError,
-  FieldLabel,
-} from "@/components/ui/field"
+} from "@hugeicons/core-free-icons";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   Sheet,
   SheetContent,
@@ -25,22 +21,19 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-} from "@/components/ui/sheet"
-import { Spinner } from "@/components/ui/spinner"
-import { Textarea } from "@/components/ui/textarea"
-import { ClockPhotoInput } from "./clock-photo-input"
+} from "@/components/ui/sheet";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
+import { ClockPhotoInput } from "./clock-photo-input";
 import {
   useCheckIn,
   useCheckOut,
   useTodayAttendance,
-} from "@/features/attendance/hooks/use-attendance"
-import {
-  clockSchema,
-  type ClockFormValues,
-} from "@/features/attendance/schemas/clock.schema"
-import { getErrorMessage, isApiError } from "@/lib/api-error"
+} from "@/features/attendance/hooks/use-attendance";
+import { clockSchema, type ClockFormValues } from "@/features/attendance/schemas/clock.schema";
+import { getErrorMessage, isApiError } from "@/lib/api-error";
 
-export type ClockSheetType = "clock_in" | "clock_out"
+export type ClockSheetType = "clock_in" | "clock_out";
 
 /**
  * Bottom sheet holding the photo + keterangan form for both clock actions.
@@ -51,61 +44,61 @@ export function ClockSheet({
   open,
   onOpenChange,
 }: {
-  type: ClockSheetType
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  type: ClockSheetType;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
-  const checkInMutation = useCheckIn()
-  const checkOutMutation = useCheckOut()
-  const todayQuery = useTodayAttendance()
-  const [formError, setFormError] = useState<string | null>(null)
+  const checkInMutation = useCheckIn();
+  const checkOutMutation = useCheckOut();
+  const todayQuery = useTodayAttendance();
+  const [formError, setFormError] = useState<string | null>(null);
 
   const form = useForm<ClockFormValues>({
     resolver: zodResolver(clockSchema),
     defaultValues: { photo: null, note: "" },
-  })
+  });
 
   useEffect(() => {
-    if (!open) return
+    if (!open) return;
 
-    setFormError(null)
-    form.reset({ photo: null, note: "" })
-  }, [form, open])
+    setFormError(null);
+    form.reset({ photo: null, note: "" });
+  }, [form, open]);
 
-  const isClockIn = type === "clock_in"
-  const isPending = checkInMutation.isPending || checkOutMutation.isPending
+  const isClockIn = type === "clock_in";
+  const isPending = checkInMutation.isPending || checkOutMutation.isPending;
 
   async function onSubmit(values: ClockFormValues) {
-    if (!values.photo) return
-    setFormError(null)
+    if (!values.photo) return;
+    setFormError(null);
 
     try {
-      const mutation = isClockIn ? checkInMutation : checkOutMutation
+      const mutation = isClockIn ? checkInMutation : checkOutMutation;
       await mutation.mutateAsync({
         photo: values.photo,
         note: values.note || undefined,
-      })
+      });
 
       toast.success(
         isClockIn
           ? "Clock in tercatat. Waktu diambil dari server."
           : "Clock out tercatat. Waktu diambil dari server.",
-      )
-      form.reset({ photo: null, note: "" })
-      onOpenChange(false)
+      );
+      form.reset({ photo: null, note: "" });
+      onOpenChange(false);
     } catch (error) {
-      const message = getErrorMessage(error)
+      const message = getErrorMessage(error);
 
       // Conflicts mean the query cache is stale; refetch and close the sheet.
       if (isApiError(error) && error.status === 409) {
-        toast.info(message)
-        void todayQuery.refetch()
-        onOpenChange(false)
-        return
+        toast.info(message);
+        void todayQuery.refetch();
+        onOpenChange(false);
+        return;
       }
 
-      setFormError(message)
-      toast.error(message)
+      setFormError(message);
+      toast.error(message);
     }
   }
 
@@ -115,11 +108,7 @@ export function ClockSheet({
         side="bottom"
         className="mx-auto max-h-[92svh] max-w-lg gap-0 rounded-t-3xl border-t px-0"
       >
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          noValidate
-          className="flex min-h-0 flex-col"
-        >
+        <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex min-h-0 flex-col">
           <SheetHeader className="pb-4 pr-14">
             <SheetTitle className="flex items-center gap-2">
               <span className="flex size-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -156,9 +145,9 @@ export function ClockSheet({
                   onChange={field.onChange}
                   onError={(message) => {
                     if (message) {
-                      form.setError("photo", { message })
+                      form.setError("photo", { message });
                     } else {
-                      form.clearErrors("photo")
+                      form.clearErrors("photo");
                     }
                   }}
                   error={fieldState.error?.message}
@@ -169,10 +158,7 @@ export function ClockSheet({
 
             <Field data-invalid={Boolean(form.formState.errors.note)}>
               <FieldLabel htmlFor="clockNote">
-                Keterangan{" "}
-                <span className="font-normal text-muted-foreground">
-                  (opsional)
-                </span>
+                Keterangan <span className="font-normal text-muted-foreground">(opsional)</span>
               </FieldLabel>
               <Textarea
                 id="clockNote"
@@ -195,11 +181,12 @@ export function ClockSheet({
               type="button"
               variant="outline"
               disabled={isPending}
+              size="lg"
               onClick={() => onOpenChange(false)}
             >
               Batal
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" disabled={isPending} size="lg">
               {isPending ? (
                 <>
                   <Spinner className="size-4" />
@@ -220,5 +207,5 @@ export function ClockSheet({
         </form>
       </SheetContent>
     </Sheet>
-  )
+  );
 }
