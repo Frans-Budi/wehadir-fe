@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -53,7 +54,7 @@ export function AttendanceContent() {
       const next = new URLSearchParams(searchParams);
       mutate(next);
       const query = next.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, {
+      router.replace((query ? `${pathname}?${query}` : pathname) as Route, {
         scroll: false,
       });
     },

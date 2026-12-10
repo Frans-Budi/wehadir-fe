@@ -24,7 +24,7 @@ import {
   verifyEmailSchema,
   type VerifyEmailFormValues,
 } from "@/features/auth/schemas/verify-email.schema";
-import { getRoleHome, paths } from "@/lib/routes";
+import { getRoleHome } from "@/features/auth/lib/redirects";
 import { AuthButton, AuthFormError } from "../../../_components/auth-form";
 import { AuthInlineAction } from "../../../_components/auth-inline-action";
 import type { RegistrationFlowState } from "../../../_components/registration-flow";
@@ -54,7 +54,7 @@ export function RegisterOtpContent() {
     const stored = readRegistrationFlow();
 
     if (!stored) {
-      router.replace(paths.register);
+      router.replace("/register");
       setFlow(null);
       return;
     }
@@ -126,7 +126,7 @@ export function RegisterOtpContent() {
   }
 
   function editRegistration() {
-    router.push(paths.register);
+    router.push("/register");
   }
 
   return (

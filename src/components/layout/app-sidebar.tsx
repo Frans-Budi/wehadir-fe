@@ -1,6 +1,8 @@
 "use client";
 
+import type { ComponentProps } from "react";
 import Link from "next/link";
+import type { Route } from "next";
 import { usePathname } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -22,22 +24,27 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { paths } from "@/lib/routes";
 import { Brand } from "@/components/shared/brand";
 import { cn } from "@/lib/utils";
+
+type NavItem = {
+  label: string;
+  href: Route;
+  icon: ComponentProps<typeof HugeiconsIcon>["icon"];
+};
 
 const navItems = [
   {
     label: "Karyawan",
-    href: paths.adminEmployees,
+    href: "/admin/employees",
     icon: UserMultiple02Icon,
   },
   {
     label: "Absensi",
-    href: paths.adminAttendance,
+    href: "/admin/attendance",
     icon: Calendar03Icon,
   },
-];
+] as const satisfies ReadonlyArray<NavItem>;
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -49,7 +56,7 @@ export function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild size="lg" tooltip="Absensi WFH">
-              <Link href={paths.adminEmployees}>
+              <Link href="/admin/employees">
                 <Brand compact={state === "collapsed"} />
               </Link>
             </SidebarMenuButton>
@@ -64,8 +71,8 @@ export function AppSidebar() {
             <SidebarMenu>
               {navItems.map((item) => {
                 const isActive =
-                  item.href === paths.adminAttendance
-                    ? pathname.startsWith(paths.adminAttendance)
+                  item.href === "/admin/attendance"
+                    ? pathname.startsWith("/admin/attendance")
                     : pathname === item.href;
 
                 return (

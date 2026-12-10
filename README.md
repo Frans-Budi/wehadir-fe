@@ -146,16 +146,16 @@ src/
 │   └── shared/                    # DataTable, guards, PageHeader, brand, dll.
 ├── config/environment.ts          # NEXT_PUBLIC_* environment
 ├── features/
-│   ├── auth/                      # api, context, provider, hook, schema
+│   ├── auth/                      # api, context, provider, hook, schema, redirect helper
 │   ├── employees/                 # api, hook, schema
-│   └── attendance/                # api, hook, schema, lib foto
+│   └── attendance/                # api, hook, schema, lib foto + href detail
 ├── hooks/                         # hook lintas fitur (debounce, mobile)
 ├── lib/
 │   ├── api-client.ts              # fetch wrapper + switch mock/real
 │   ├── api-error.ts               # ApiError + pesan status
 │   ├── date.ts                    # util Asia/Jakarta, greeting, workday
+│   ├── path.ts                    # isWithinPath untuk validasi redirect
 │   ├── query-client.ts            # default retry/staleTime
-│   ├── routes.ts                  # satu sumber path, home per peran, href detail
 │   ├── env.ts                     # mode API
 │   └── utils.ts                   # cn, initials, file size
 ├── mocks/                         # adapter API in-browser (db + handlers)
@@ -171,6 +171,7 @@ Aturan singkat:
 - **`lib`** tidak boleh mengimpor dari `features` atau `app`.
 - Semua panggilan HTTP lewat `lib/api-client.ts`, sehingga mode mock/real dan penanganan error konsisten.
 - Navigasi memakai `next/link`, `useRouter`/`usePathname`/`useSearchParams` dari `next/navigation`. `useSearchParams` selalu dibungkus `Suspense` di page terkait.
+- `typedRoutes` aktif di `next.config.ts`, jadi path literal divalidasi TypeScript. Helper navigasi spesifik fitur disimpan di `features/*/lib`; tidak ada tabel path global yang menduplikasi file-system routing.
 
 ## Perilaku UI yang sudah diterapkan
 
@@ -184,6 +185,7 @@ Aturan singkat:
 - HR karyawan: pencarian debounce, filter status, pagination server, dialog create/edit dengan error field dari API (mis. kode duplikat), konfirmasi nonaktifkan.
 - HR absensi: filter tanggal + nama/kode di URL, thumbnail, detail read-only, badge “Hanya baca”, dan state kosong/loading/error. Tombol kembali memakai parameter `?from=` yang divalidasi.
 - Sesi kedaluwarsa: `401` dari endpoint terproteksi memicu event global; `AuthProvider` membersihkan cache dan guard mengembalikan pengguna ke login.
+- Refresh halaman terautentikasi tidak menampilkan full-page loader: `AuthProvider` menulis snapshot user terakhir (atau `anonymous`) ke cookie `absensi-wfh-auth-snapshot`; root layout dan halaman auth memakainya sebagai hint render awal, lalu `/api/auth/me` tetap memvalidasi ulang. Cookie ini bukan pengganti sesi. Konsekuensinya route dirender on-demand, bukan static prerender.
 - Toggle tema terang/gelap/gunakan sistem lewat `next-themes`; preferensi disimpan dan diterapkan sebelum React render untuk menghindari flash.
 - Semua tombol aktif memakai `cursor: pointer`; tombol disabled tetap tidak dapat di-hover.
 - Tabel berubah menjadi kartu bertumpuk di bawah `md`; input 40 px, aksi utama 44 px, kontrol tabel padat tetap ringkas; label form, focus ring, dan teks status tidak hanya mengandalkan warna.
@@ -196,7 +198,7 @@ Aturan singkat:
 | `npm run build` | Build produksi Next.js |
 | `npm run start` | Menjalankan hasil build |
 | `npm run lint` | ESLint (`eslint-config-next`) |
-| `npm run typecheck` | TypeScript saja (`tsc --noEmit`) |
+| `npm run typecheck` | Generate route types + TypeScript (`next typegen && tsc --noEmit`) |
 
 ## Catatan migrasi dari Vite
 

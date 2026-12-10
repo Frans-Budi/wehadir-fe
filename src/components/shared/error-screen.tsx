@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
+import type { Route } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
-type ErrorScreenAction = { label: string; href: string } | { label: string; onClick: () => void };
+type ErrorScreenAction =
+  | { label: string; href: Route }
+  | { label: string; onClick: () => void };
 
 const actionClassName =
   "mt-8 bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:border-destructive/40 focus-visible:ring-destructive/30";

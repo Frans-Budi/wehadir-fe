@@ -4,7 +4,11 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { FullPageLoader } from "@/components/shared/full-page-loader";
 import { useAuth } from "@/features/auth/hooks/use-auth";
-import { getRoleHome, paths } from "@/lib/routes";
+import { getRoleHome } from "@/features/auth/lib/redirects";
+import {
+  writeAnonymousSnapshot,
+  writeAuthSnapshot,
+} from "@/lib/auth-snapshot";
 
 export function HomeRedirect() {
   const { status, user } = useAuth();
@@ -13,7 +17,13 @@ export function HomeRedirect() {
   useEffect(() => {
     if (status === "loading") return;
 
-    router.replace(user ? getRoleHome(user.role) : paths.login);
+    if (user) {
+      writeAuthSnapshot(user);
+      router.replace(getRoleHome(user.role));
+    } else {
+      writeAnonymousSnapshot();
+      router.replace("/login");
+    }
   }, [router, status, user]);
 
   return <FullPageLoader label={status === "loading" ? "Memuat…" : "Mengalihkan…"} />;

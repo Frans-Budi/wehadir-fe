@@ -6,7 +6,7 @@ import type { DataTableFeatures } from "@/components/shared/data-table-features"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { AttendancePhoto } from "@/components/shared/attendance-photo"
-import { getAttendanceDetailHref } from "@/lib/routes"
+import { getAttendanceDetailHref } from "@/features/attendance/lib/detail-href"
 import {
   formatJakartaTime,
   formatWorkDateShort,

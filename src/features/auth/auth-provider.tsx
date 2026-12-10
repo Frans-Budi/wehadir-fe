@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { AUTH_UNAUTHORIZED_EVENT } from "@/lib/auth-events";
+import { writeAnonymousSnapshot, writeAuthSnapshot } from "@/lib/auth-snapshot";
+import type { AuthResponse } from "@/types/models";
 import { AuthContext } from "./auth-context";
 import {
   authApi,
@@ -13,7 +15,13 @@ import {
   type VerifyEmailInput,
 } from "./api/auth-api";
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({
+  children,
+  initialAuth,
+}: {
+  children: ReactNode;
+  initialAuth?: AuthResponse | null;
+}) {
   const queryClient = useQueryClient();
   const [sessionEnded, setSessionEnded] = useState(false);
 
@@ -22,12 +30,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryFn: authApi.me,
     retry: false,
     staleTime: 5 * 60 * 1000,
+    initialData: initialAuth,
+    initialDataUpdatedAt: 0,
   });
 
   const loginMutation = useMutation({
     mutationFn: authApi.login,
     onSuccess: (response) => {
       setSessionEnded(false);
+      writeAuthSnapshot(response.user);
       queryClient.setQueryData(authKeys.me, response);
     },
   });
@@ -40,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     mutationFn: authApi.verifyEmail,
     onSuccess: (response) => {
       setSessionEnded(false);
+      writeAuthSnapshot(response.user);
       queryClient.setQueryData(authKeys.me, response);
     },
   });
@@ -52,14 +64,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     mutationFn: authApi.logout,
     onSettled: () => {
       setSessionEnded(true);
+      writeAnonymousSnapshot();
       queryClient.clear();
       queryClient.setQueryData(authKeys.me, null);
     },
   });
 
   useEffect(() => {
+    if (meQuery.data === undefined) return;
+
+    if (meQuery.data?.user) {
+      writeAuthSnapshot(meQuery.data.user);
+    } else {
+      writeAnonymousSnapshot();
+    }
+  }, [meQuery.data]);
+
+  useEffect(() => {
     function handleUnauthorized() {
       setSessionEnded(true);
+      writeAnonymousSnapshot();
       queryClient.clear();
       queryClient.setQueryData(authKeys.me, null);
       toast.error("Sesi Anda berakhir. Silakan masuk kembali.");

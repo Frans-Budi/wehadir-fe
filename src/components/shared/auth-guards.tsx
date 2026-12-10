@@ -1,10 +1,15 @@
 "use client";
 
+import type { Route } from "next"
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { FullPageLoader } from "@/components/shared/full-page-loader";
 import { useAuth } from "@/features/auth/hooks/use-auth";
-import { getSafeRedirect, paths } from "@/lib/routes";
+import { getSafeRedirect } from "@/features/auth/lib/redirects";
+import {
+  writeAnonymousSnapshot,
+  writeAuthSnapshot,
+} from "@/lib/auth-snapshot";
 import type { Role } from "@/types/models";
 
 export function GuestOnly({ children }: { children: ReactNode }) {
@@ -14,6 +19,7 @@ export function GuestOnly({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (status !== "loading" && user) {
       const from = new URLSearchParams(window.location.search).get("from");
+      writeAuthSnapshot(user);
       router.replace(getSafeRedirect(user.role, from));
     }
   }, [router, status, user]);
@@ -46,12 +52,14 @@ export function RequireRole({
     const current = `${pathname}${window.location.search}`;
 
     if (!user) {
-      router.replace(`${paths.login}?from=${encodeURIComponent(current)}`);
+      writeAnonymousSnapshot();
+      router.replace(`/login?from=${encodeURIComponent(current)}` as Route);
       return;
     }
 
     if (user.role !== role) {
-      router.replace(`${paths.forbidden}?from=${encodeURIComponent(current)}`);
+      writeAuthSnapshot(user);
+      router.replace(`/403?from=${encodeURIComponent(current)}` as Route);
     }
   }, [pathname, role, router, status, user]);
 

@@ -13,7 +13,6 @@ import {
   registerSchema,
   type RegisterFormValues,
 } from "@/features/auth/schemas/register.schema";
-import { paths } from "@/lib/routes";
 import { AuthShell } from "../../_components/auth-shell";
 import {
   AuthButton,
@@ -87,7 +86,7 @@ export function RegisterContent() {
       saveRegistrationFlow(flow);
 
       toast.success("Kode verifikasi dikirim. Periksa email Anda.");
-      router.push(paths.registerOtp);
+      router.push("/register/otp");
     } catch (error) {
       const message = getErrorMessage(
         error,
@@ -287,7 +286,7 @@ export function RegisterContent() {
         </form>
 
         <AuthFootnote>
-          Sudah punya akun? <AuthLink href={paths.login}>Masuk di sini</AuthLink>
+          Sudah punya akun? <AuthLink href="/login">Masuk di sini</AuthLink>
         </AuthFootnote>
         <AuthFootnote className="mt-2 text-xs">
           Hanya untuk pemilik perusahaan. Akun karyawan dikelola lewat dasbor.

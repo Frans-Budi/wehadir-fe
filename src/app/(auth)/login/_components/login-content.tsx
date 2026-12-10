@@ -15,7 +15,7 @@ import {
   loginSchema,
   type LoginFormValues,
 } from "@/features/auth/schemas/login.schema";
-import { getSafeRedirect, paths } from "@/lib/routes";
+import { getSafeRedirect } from "@/features/auth/lib/redirects";
 import { AuthShell } from "../../_components/auth-shell";
 import {
   AuthButton,
@@ -162,7 +162,7 @@ export function LoginContent() {
 
         <AuthFootnote>
           Belum punya akun?{" "}
-          <AuthLink href={paths.register}>Daftarkan perusahaan</AuthLink>
+          <AuthLink href="/register">Daftarkan perusahaan</AuthLink>
         </AuthFootnote>
         <AuthFootnote className="mt-2 text-xs">
           Akun karyawan dibuat oleh HR melalui dasbor.

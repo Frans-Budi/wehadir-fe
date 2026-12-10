@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
+import type { Route } from "next";
 import Link from "next/link";
 
 export function AuthLink({
   href,
   children,
 }: {
-  href: string;
+  href: Route;
   children: ReactNode;
 }) {
   return (

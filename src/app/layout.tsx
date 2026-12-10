@@ -5,6 +5,7 @@ import { ThemeProvider } from "../../providers/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/features/auth/auth-provider";
+import { getAuthSnapshot } from "@/lib/auth-snapshot.server";
 import "./globals.css";
 
 const inter = Inter({
@@ -36,11 +37,13 @@ export const viewport: Viewport = {
   themeColor: "#19335A",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const snapshot = await getAuthSnapshot();
+
   return (
     <html
       lang="id"
@@ -50,7 +53,7 @@ export default function RootLayout({
       <body className="min-h-svh antialiased">
         <ThemeProvider>
           <QueryProvider>
-            <AuthProvider>
+            <AuthProvider initialAuth={snapshot?.auth}>
               <TooltipProvider delayDuration={250}>
                 {children}
                 <Toaster

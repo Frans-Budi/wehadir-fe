@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next"
 import Link from "next/link"
 import { useParams, useSearchParams } from "next/navigation"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -23,7 +24,7 @@ import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { AttendancePhoto } from "@/components/shared/attendance-photo"
 import { useAttendanceDetail } from "@/features/attendance/hooks/use-attendance"
-import { isWithinPath, paths } from "@/lib/routes"
+import { isWithinPath } from "@/lib/path"
 import { isApiError, getErrorMessage } from "@/lib/api-error"
 import { formatFileSize } from "@/lib/utils"
 import {
@@ -39,10 +40,10 @@ export function AttendanceDetailContent() {
     typeof params.attendanceId === "string" ? params.attendanceId : undefined
   const query = useAttendanceDetail(attendanceId)
   const fromParam = searchParams.get("from")
-  const from =
-    fromParam && isWithinPath(fromParam, paths.adminAttendance)
-      ? fromParam
-      : paths.adminAttendance
+  const from: Route =
+    fromParam && isWithinPath(fromParam, "/admin/attendance")
+      ? (fromParam as Route)
+      : "/admin/attendance"
 
   const record = query.data
 

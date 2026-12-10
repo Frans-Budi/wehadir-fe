@@ -1,14 +1,15 @@
 "use client";
 
+import type { Route } from "next";
 import { usePathname } from "next/navigation";
 import { ErrorScreen } from "@/components/shared/error-screen";
-import { getRoleHome, paths } from "@/lib/routes";
+import { getRoleHome } from "@/features/auth/lib/redirects";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 
 export function NotFoundContent() {
   const pathname = usePathname();
   const { user } = useAuth();
-  const home = user ? getRoleHome(user.role) : paths.login;
+  const home: Route = user ? getRoleHome(user.role) : "/login";
 
   return (
     <ErrorScreen

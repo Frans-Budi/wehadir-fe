@@ -3,7 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import { AttendancePhoto } from "@/components/shared/attendance-photo"
-import { getAttendanceDetailHref } from "@/lib/routes"
+import { getAttendanceDetailHref } from "@/features/attendance/lib/detail-href"
 import { formatJakartaTime, formatWorkDateShort } from "@/lib/date"
 import type { AttendanceRecord } from "@/types/models"
 

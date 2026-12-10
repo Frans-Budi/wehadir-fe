@@ -47,11 +47,15 @@
 
 | Guard | Behavior |
 |---|---|
-| `HomeRedirect` | Sends the user to the role home, login, or a full-page loader while the session is checked. |
+| `HomeRedirect` | Fallback for a first visit with no auth hint: sends the user to the role home or login after the client checks the session. Known sessions are redirected by the server before this component renders. |
 | `GuestOnly` | Keeps authenticated users out of `/login`, `/register`, and `/register/otp`. |
 | `RequireRole` | Redirects anonymous users to `/login?from=…`; redirects a wrong-role user to `/403?from=…`. |
 
-Guards are client components because the demo session lives in `localStorage` and the mock API runs in the browser. They are UX only. The API must still return `403` for cross-role access and cross-employee reads. When the backend starts using an `HttpOnly` cookie, server-side checks can move into `proxy.ts` without changing feature code.
+Guards are client components because the demo session lives in `localStorage` and the mock API runs in the browser. They are UX only. The API must still return `403` for cross-role access and cross-employee reads.
+
+To avoid a full-page loading flash on reload, `AuthProvider` mirrors the last-known user (or `anonymous`) into a non-sensitive `absensi-wfh-auth-snapshot` cookie. The root layout and home page read it as a rendering hint, then `/api/auth/me` still revalidates in the background. The snapshot never authorizes a request; it only decides which shell to paint first. A first visit with no hint still uses the client guard and its loader. The auth pages (`/login`, `/register`, `/register/otp`) also check the snapshot during the server render, so an authenticated visitor is redirected before the guest guard shows its loader.
+
+Reading the cookie in the root layout makes the route tree dynamic (`ƒ` in `next build`) instead of statically prerendered. That trade-off is intentional: the first paint needs the session hint.
 
 ### Why these paths
 
@@ -109,11 +113,11 @@ src/
 ├── config/
 │   └── environment.ts            NEXT_PUBLIC_* values
 ├── features/
-│   ├── auth/{api,hooks,schemas}  session, login, register
+│   ├── auth/{api,hooks,schemas,lib}  session, login, register, redirects
 │   ├── employees/{api,hooks,schemas}
 │   └── attendance/{api,hooks,schemas,lib}
 ├── hooks/                        cross-feature hooks
-├── lib/                          HTTP, errors, dates, routes, query client, env
+├── lib/                          HTTP, errors, dates, path helpers, query client, env
 ├── mocks/                        in-browser API adapter (dev/demo)
 └── types/                        shared domain contracts
 ```
@@ -151,10 +155,11 @@ Client Component (app/**/_components)
 
 ### Next.js boundaries
 
-- `src/app/layout.tsx` is a Server Component. It renders client providers from `providers/` and `features/auth/auth-provider.tsx`.
+- `src/app/layout.tsx` is a Server Component. It reads the non-sensitive auth snapshot cookie and renders client providers from `providers/` and `features/auth/auth-provider.tsx`.
 - `ThemeProvider` uses `next-themes` with `attribute="class"`, so the `.dark` class is applied before paint.
-- `useSearchParams` is used by login, attendance list, attendance detail, and `/403`. Each page wraps its content in `<Suspense>` because those routes are prerendered.
+- `useSearchParams` is used by login, attendance list, attendance detail, and `/403`. Each page wraps its content in `<Suspense>` so the hook has a stable fallback while URL parameters resolve.
 - All navigation uses `next/link`, `useRouter`, `usePathname`, or `useParams` from `next/navigation`.
+- `typedRoutes` is enabled in `next.config.ts`, so route literals are validated by TypeScript. App-specific helpers stay close to their feature: role/home redirects in `features/auth/lib/redirects.ts`, attendance detail URLs in `features/attendance/lib/detail-href.ts`, and prefix validation in `lib/path.ts`.
 - Registration is a two-step flow without router state: the challenge and non-secret draft are stored in `sessionStorage` and cleared after verification.
 
 ### Query keys
