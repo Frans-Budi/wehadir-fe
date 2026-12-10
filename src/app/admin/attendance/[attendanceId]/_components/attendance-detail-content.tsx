@@ -1,9 +1,9 @@
 "use client";
 
-import type { Route } from "next"
-import Link from "next/link"
-import { useParams, useSearchParams } from "next/navigation"
-import { HugeiconsIcon } from "@hugeicons/react"
+import type { Route } from "next";
+import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowLeft01Icon,
   Calendar03Icon,
@@ -11,51 +11,42 @@ import {
   Image01Icon,
   InformationCircleIcon,
   LockKeyIcon,
-} from "@hugeicons/core-free-icons"
-import { PageHeader } from "@/components/shared/page-header"
-import { ReadOnlyBadge, RecordedBadge } from "@/components/shared/badges"
-import { EmptyState } from "@/components/shared/empty-state"
-import { ErrorState } from "@/components/shared/error-state"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
-import { Skeleton } from "@/components/ui/skeleton"
-import { AttendancePhoto } from "@/components/shared/attendance-photo"
-import { useAttendanceDetail } from "@/features/attendance/hooks/use-attendance"
-import { isWithinPath } from "@/lib/path"
-import { isApiError, getErrorMessage } from "@/lib/api-error"
-import { formatFileSize } from "@/lib/utils"
-import {
-  formatJakartaDateTime,
-  formatJakartaTimeWithSeconds,
-  formatWorkDate,
-} from "@/lib/date"
+} from "@hugeicons/core-free-icons";
+import { PageHeader } from "@/components/shared/page-header";
+import { ReadOnlyBadge, RecordedBadge } from "@/components/shared/badges";
+import { EmptyState } from "@/components/shared/empty-state";
+import { ErrorState } from "@/components/shared/error-state";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AttendancePhoto } from "@/components/shared/attendance-photo";
+import { useAttendanceDetail } from "@/features/attendance/hooks/use-attendance";
+import { isWithinPath } from "@/lib/path";
+import { isApiError, getErrorMessage } from "@/lib/api-error";
+import { formatFileSize } from "@/lib/utils";
+import { formatJakartaDateTime, formatJakartaTimeWithSeconds, formatWorkDate } from "@/lib/date";
 
 export function AttendanceDetailContent() {
-  const params = useParams<{ attendanceId: string }>()
-  const searchParams = useSearchParams()
-  const attendanceId =
-    typeof params.attendanceId === "string" ? params.attendanceId : undefined
-  const query = useAttendanceDetail(attendanceId)
-  const fromParam = searchParams.get("from")
+  const params = useParams<{ attendanceId: string }>();
+  const searchParams = useSearchParams();
+  const attendanceId = typeof params.attendanceId === "string" ? params.attendanceId : undefined;
+  const query = useAttendanceDetail(attendanceId);
+  const fromParam = searchParams.get("from");
   const from: Route =
     fromParam && isWithinPath(fromParam, "/admin/attendance")
       ? (fromParam as Route)
-      : "/admin/attendance"
+      : "/admin/attendance";
 
-  const record = query.data
+  const record = query.data;
 
   return (
     <div className="space-y-6">
       <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
         <Link href={from}>
-          <HugeiconsIcon
-            icon={ArrowLeft01Icon}
-            strokeWidth={1.8}
-            data-icon="inline-start"
-          />
+          <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={1.8} data-icon="inline-start" />
           Kembali ke absensi
         </Link>
       </Button>
@@ -64,7 +55,7 @@ export function AttendanceDetailContent() {
         <div className="space-y-6">
           <Skeleton className="h-20 w-full rounded-2xl" />
           <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
-            <Skeleton className="aspect-[4/3] w-full rounded-2xl" />
+            <Skeleton className="aspect-4/3 w-full rounded-2xl" />
             <Skeleton className="h-80 w-full rounded-2xl" />
           </div>
         </div>
@@ -120,7 +111,7 @@ export function AttendanceDetailContent() {
                   src={record.photoUrl}
                   alt={`Foto check-in ${record.employeeName} pada ${formatWorkDate(record.workDate)}`}
                   fit="contain"
-                  className="aspect-[4/3] w-full rounded-xl border"
+                  className="aspect-4/3 w-full rounded-xl border"
                 />
               </div>
               <div className="flex items-start gap-2 border-t px-4 py-3 text-xs leading-relaxed text-muted-foreground">
@@ -131,8 +122,8 @@ export function AttendanceDetailContent() {
                   className="mt-0.5 shrink-0"
                 />
                 <p>
-                  Foto adalah bukti privat. Akses diberikan melalui URL bertanda
-                  tangan berumur pendek oleh backend.
+                  Foto adalah bukti privat. Akses diberikan melalui URL bertanda tangan berumur
+                  pendek oleh backend.
                 </p>
               </div>
             </Card>
@@ -146,18 +137,14 @@ export function AttendanceDetailContent() {
                     strokeWidth={1.8}
                     className="text-primary"
                   />
-                  <h2 className="font-semibold tracking-tight">
-                    Metadata catatan
-                  </h2>
+                  <h2 className="font-semibold tracking-tight">Metadata catatan</h2>
                 </div>
                 <Separator className="my-3" />
 
                 <dl className="divide-y text-sm">
                   <div className="flex items-start justify-between gap-4 py-2.5">
                     <dt className="text-muted-foreground">Karyawan</dt>
-                    <dd className="text-right font-medium">
-                      {record.employeeName}
-                    </dd>
+                    <dd className="text-right font-medium">{record.employeeName}</dd>
                   </div>
                   <div className="flex items-start justify-between gap-4 py-2.5">
                     <dt className="text-muted-foreground">Kode karyawan</dt>
@@ -191,9 +178,7 @@ export function AttendanceDetailContent() {
                   </div>
                   <div className="flex items-start justify-between gap-4 py-2.5">
                     <dt className="text-muted-foreground">Ukuran foto</dt>
-                    <dd className="text-right text-xs">
-                      {formatFileSize(record.photoSize)}
-                    </dd>
+                    <dd className="text-right text-xs">{formatFileSize(record.photoSize)}</dd>
                   </div>
                   <div className="flex items-start justify-between gap-4 py-2.5">
                     <dt className="text-muted-foreground">ID catatan</dt>
@@ -211,8 +196,8 @@ export function AttendanceDetailContent() {
                 <HugeiconsIcon icon={InformationCircleIcon} strokeWidth={1.8} />
                 <AlertTitle>Catatan hanya baca</AlertTitle>
                 <AlertDescription>
-                  HR dapat meninjau bukti kehadiran, tetapi tidak dapat
-                  mengubah atau menghapus catatan absensi.
+                  HR dapat meninjau bukti kehadiran, tetapi tidak dapat mengubah atau menghapus
+                  catatan absensi.
                 </AlertDescription>
               </Alert>
             </div>
@@ -220,5 +205,5 @@ export function AttendanceDetailContent() {
         </>
       ) : null}
     </div>
-  )
+  );
 }

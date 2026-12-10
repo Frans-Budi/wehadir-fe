@@ -1,4 +1,4 @@
-# Absensi WFH — Frontend
+# Wehadir — Frontend
 
 Frontend demo untuk absensi karyawan WFH: karyawan mengirim satu check-in harian dengan foto, HR mengelola data karyawan dan meninjau absensi tanpa bisa mengubahnya. Pemilik perusahaan dapat mendaftarkan perusahaan, memverifikasi email, lalu masuk sebagai HR Admin.
 
@@ -94,10 +94,12 @@ Cookie sesi, validasi peran, dan URL foto bertanda tangan tetap menjadi tanggung
 | `/register` | Publik | Daftar perusahaan + akun pemilik | `GuestOnly` |
 | `/register/otp` | Publik | Verifikasi 4 digit kode email | `GuestOnly` |
 | `/check-in` | Karyawan | Status hari ini + form check-in | `RequireRole("employee")` |
-| `/admin` | HR | Redirect ke `/admin/employees` | `RequireRole("hr_admin")` |
+| `/admin` | HR | Dashboard (placeholder) | `RequireRole("hr_admin")` |
 | `/admin/employees` | HR | CRUD data master karyawan | HR |
 | `/admin/attendance` | HR | Daftar absensi, filter tanggal/nama | HR + hanya baca |
 | `/admin/attendance/:attendanceId` | HR | Detail foto dan metadata | HR + hanya baca |
+| `/admin/settings` | HR | Pengaturan (placeholder) | HR |
+| `/admin/profile` | HR | Profil akun (placeholder) | HR |
 | `/403` | Semua | Akses ditolak | — |
 | `*` | Semua | Halaman tidak ditemukan | — |
 
@@ -110,7 +112,7 @@ Perilaku guard:
 
 ### Route yang sengaja ditunda
 
-`/history` (riwayat pribadi karyawan), `/profile`, `/admin/reports`, check-out, cuti, koreksi absensi, dan export berada di luar scope demo. Tambahkan hanya setelah kebijakan operasionalnya jelas.
+`/history` (riwayat pribadi karyawan), `/profile` (profil karyawan), `/admin/reports`, check-out, cuti, koreksi absensi, dan export berada di luar scope demo. Placeholder `/admin/settings` dan `/admin/profile` sudah tersedia, tetapi isinya sengaja dikosongkan sampai kebutuhan berikutnya. Tambahkan fitur hanya setelah kebijakan operasionalnya jelas.
 
 ## Struktur folder
 
@@ -136,9 +138,11 @@ src/
 │   │       └── _components/       # CheckInContent, PhotoUploader, receipt
 │   ├── admin/
 │   │   ├── layout.tsx             # RequireRole("hr_admin") + AdminLayout
-│   │   ├── page.tsx               # redirect /admin/employees
+│   │   ├── page.tsx               # Dashboard (placeholder)
 │   │   ├── employees/             # page.tsx + _components
-│   │   └── attendance/            # page.tsx, [attendanceId], _components
+│   │   ├── attendance/            # page.tsx, [attendanceId], _components
+│   │   ├── settings/page.tsx      # Pengaturan (placeholder)
+│   │   └── profile/page.tsx       # Profil Akun (placeholder)
 │   └── 403/page.tsx
 ├── components/
 │   ├── ui/                        # primitive shadcn/ui

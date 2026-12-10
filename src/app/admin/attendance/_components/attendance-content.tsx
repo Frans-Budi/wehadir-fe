@@ -39,16 +39,12 @@ export function AttendanceContent() {
 
   const queryParam = searchParams.get("q") ?? "";
   const dateParam = searchParams.get("date") ?? "";
-  const pageParam = Math.max(
-    1,
-    Number(searchParams.get("page") ?? "1") || 1,
-  );
+  const pageParam = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
 
   const [searchInput, setSearchInput] = useState(queryParam);
   const debouncedSearch = useDebouncedValue(searchInput);
   const today = getJakartaDateString();
 
-  // Keep the URL as the source of truth so filters survive refresh and back.
   const replaceParams = useCallback(
     (mutate: (params: URLSearchParams) => void) => {
       const next = new URLSearchParams(searchParams);
@@ -136,8 +132,8 @@ export function AttendanceContent() {
         <HugeiconsIcon icon={LockKeyIcon} strokeWidth={1.8} />
         <AlertTitle>HR dapat meninjau, tidak dapat mengubah</AlertTitle>
         <AlertDescription>
-          Tidak ada kontrol edit atau hapus pada layar ini. Koreksi absensi
-          memerlukan alur terpisah di masa mendatang.
+          Tidak ada kontrol edit atau hapus pada layar ini. Koreksi absensi memerlukan alur terpisah
+          di masa mendatang.
         </AlertDescription>
       </Alert>
 
@@ -188,20 +184,12 @@ export function AttendanceContent() {
             onClick={() => updateDate(today)}
             disabled={dateParam === today}
           >
-            <HugeiconsIcon
-              icon={Calendar03Icon}
-              strokeWidth={1.8}
-              data-icon="inline-start"
-            />
+            <HugeiconsIcon icon={Calendar03Icon} strokeWidth={1.8} data-icon="inline-start" />
             Hari ini
           </Button>
           {hasFilters && (
             <Button variant="ghost" size="sm" onClick={resetFilters}>
-              <HugeiconsIcon
-                icon={RefreshIcon}
-                strokeWidth={1.8}
-                data-icon="inline-start"
-              />
+              <HugeiconsIcon icon={RefreshIcon} strokeWidth={1.8} data-icon="inline-start" />
               Reset
             </Button>
           )}
@@ -224,17 +212,11 @@ export function AttendanceContent() {
           pageCount={query.data?.totalPages ?? 1}
           total={query.data?.total ?? 0}
           onPageChange={goToPage}
-          mobileRow={(record) => (
-            <AttendanceMobileCard record={record} from={from} />
-          )}
+          mobileRow={(record) => <AttendanceMobileCard record={record} from={from} />}
           emptyState={
             <EmptyState
               icon={hasFilters ? FilterIcon : Calendar03Icon}
-              title={
-                hasFilters
-                  ? "Tidak ada absensi yang cocok"
-                  : "Belum ada catatan absensi"
-              }
+              title={hasFilters ? "Tidak ada absensi yang cocok" : "Belum ada catatan absensi"}
               description={
                 hasFilters
                   ? "Ubah tanggal atau kata kunci, lalu coba lagi."

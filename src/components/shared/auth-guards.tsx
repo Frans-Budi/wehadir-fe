@@ -1,15 +1,12 @@
 "use client";
 
-import type { Route } from "next"
+import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { FullPageLoader } from "@/components/shared/full-page-loader";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { getSafeRedirect } from "@/features/auth/lib/redirects";
-import {
-  writeAnonymousSnapshot,
-  writeAuthSnapshot,
-} from "@/lib/auth-snapshot";
+import { writeAnonymousSnapshot, writeAuthSnapshot } from "@/lib/auth-snapshot";
 import type { Role } from "@/types/models";
 
 export function GuestOnly({ children }: { children: ReactNode }) {
@@ -35,13 +32,7 @@ export function GuestOnly({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-export function RequireRole({
-  role,
-  children,
-}: {
-  role: Role;
-  children: ReactNode;
-}) {
+export function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
   const { status, user } = useAuth();
   const pathname = usePathname();
   const router = useRouter();

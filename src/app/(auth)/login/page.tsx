@@ -8,7 +8,7 @@ import { LoginContent } from "./_components/login-content";
 
 export const metadata: Metadata = {
   title: "Masuk",
-  description: "Masuk ke dasbor Absensi WFH.",
+  description: "Masuk ke dasbor Wehadir.",
 };
 
 export default async function LoginPage({

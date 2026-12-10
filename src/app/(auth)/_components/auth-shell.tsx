@@ -23,7 +23,9 @@ function AuthWordmark({
       )}
     >
       <BrandMark monochrome className="h-8 w-auto" />
-      <span className="text-[19px] font-semibold tracking-tight">Absensi WFH</span>
+      <span className="text-[19px] font-semibold tracking-tight">
+        We<span className="text-brand-emerald">hadir</span>
+      </span>
     </div>
   );
 }
@@ -73,7 +75,7 @@ export function AuthShell({ title, description, bullets, children }: AuthShellPr
           </div>
 
           <p className="text-xs text-white/60">
-            © {COPYRIGHT_YEAR} Absensi WFH. Semua hak dilindungi.
+            © {COPYRIGHT_YEAR} Wehadir. Semua hak dilindungi.
           </p>
         </div>
       </aside>

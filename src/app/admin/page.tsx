@@ -1,5 +1,15 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { PageHeader } from "@/components/shared/page-header";
 
-export default function AdminIndexPage() {
-  redirect("/admin/employees");
+export const metadata: Metadata = {
+  title: "Dashboard",
+  description: "Ringkasan kehadiran dan aktivitas tim.",
+};
+
+export default function AdminDashboardPage() {
+  return (
+    <div className="space-y-6">
+      <PageHeader eyebrow="Ringkasan" title="Dashboard" />
+    </div>
+  );
 }

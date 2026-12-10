@@ -8,14 +8,13 @@ import { Button } from "@/components/ui/button";
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
-  const nextLabel = isDark ? "Mode terang" : "Mode gelap";
 
   return (
     <Button
       variant="ghost"
       size="icon"
-      aria-label={`Aktifkan ${nextLabel.toLowerCase()}`}
-      title={`Aktifkan ${nextLabel.toLowerCase()}`}
+      aria-label="Ubah tema"
+      title="Ubah tema"
       onClick={() => setTheme(isDark ? "light" : "dark")}
       className="relative"
     >

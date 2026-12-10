@@ -6,7 +6,7 @@ import { RegisterOtpContent } from "./_components/register-otp-content";
 
 export const metadata: Metadata = {
   title: "Verifikasi Email",
-  description: "Verifikasi kode email untuk mengaktifkan akun Absensi WFH.",
+  description: "Verifikasi kode email untuk mengaktifkan akun Wehadir.",
 };
 
 export default async function RegisterOtpPage() {

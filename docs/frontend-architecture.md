@@ -22,7 +22,7 @@
 ```text
 /                         HomeRedirect
 ├── authenticated employee → /check-in
-├── authenticated HR       → /admin/employees
+├── authenticated HR       → /admin
 └── anonymous              → /login
 
 (auth)/                   GuestOnly
@@ -34,10 +34,12 @@
 └── /check-in
 
 /admin/                   RequireRole(hr_admin) + AdminLayout
-├── (index)               → redirect /admin/employees
+├── (index)               Dashboard (placeholder)
 ├── /employees            HR employee master
 ├── /attendance           HR attendance list (read-only)
-└── /attendance/[id]      HR attendance detail (read-only)
+├── /attendance/[id]      HR attendance detail (read-only)
+├── /settings             Settings (placeholder)
+└── /profile              Account profile (placeholder)
 
 /403                      Forbidden page
 *                         Not found
@@ -60,14 +62,14 @@ Reading the cookie in the root layout makes the route tree dynamic (`ƒ` in `nex
 ### Why these paths
 
 - `/check-in` is the employee home; the demo has one primary employee action.
-- `/admin/employees` is the HR landing page, matching the design spec.
+- `/admin` is the HR landing page (dashboard placeholder); `/admin/employees`, `/admin/attendance`, `/admin/settings`, and `/admin/profile` are its modules.
 - `/admin/attendance/[attendanceId]` is deep-linkable so a reviewer can open a record directly.
 - Attendance filters live in the URL (`?date=YYYY-MM-DD&q=&page=`) so refresh and back preserve the review context.
 - The detail screen keeps the return context in `?from=/admin/attendance?…` (validated before use) because App Router navigation does not carry React Router location state.
 
 ### Deferred routes
 
-`/history` (employee's own attendance history), `/profile`, `/admin/reports`, check-out, leave, correction, and export are intentionally outside this demo. They need policy decisions documented in the PRD before implementation.
+`/history` (employee's own attendance history), `/profile` (employee profile), `/admin/reports`, check-out, leave, correction, and export are intentionally outside this demo. The admin `/admin/settings` and `/admin/profile` routes exist as empty placeholders and will be filled in a later step. They need policy decisions documented in the PRD before implementation.
 
 ## Folder Layout
 
@@ -97,13 +99,16 @@ src/
 │   │       └── _components/      CheckInContent, PhotoUploader, receipt
 │   ├── admin/
 │   │   ├── layout.tsx            RequireRole(hr_admin) + AdminLayout
-│   │   ├── page.tsx              redirect to /admin/employees
+│   │   ├── page.tsx              Dashboard placeholder
 │   │   ├── employees/
 │   │   │   ├── page.tsx
 │   │   │   └── _components/
-│   │   └── attendance/
-│   │       ├── page.tsx
-│   │       ├── [attendanceId]/page.tsx
+│   │   ├── attendance/
+│   │   │   ├── page.tsx
+│   │   │   ├── [attendanceId]/page.tsx
+│   │   │   └── _components/
+│   │   ├── settings/page.tsx     Settings placeholder
+│   │   └── profile/page.tsx      Account profile placeholder
 │   │       └── _components/
 │   └── 403/page.tsx
 ├── components/

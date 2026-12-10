@@ -23,11 +23,11 @@ const ibmPlexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Absensi WFH",
-    template: "%s — Absensi WFH",
+    default: "Wehadir",
+    template: "%s — Wehadir",
   },
   description:
-    "Absensi WFH — check-in harian karyawan dengan bukti foto dan review absensi oleh HR.",
+    "Wehadir — check-in harian karyawan dengan bukti foto dan review absensi oleh HR.",
   icons: {
     icon: "/favicon.svg",
   },

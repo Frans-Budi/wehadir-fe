@@ -6,7 +6,7 @@ import { RegisterContent } from "./_components/register-content";
 
 export const metadata: Metadata = {
   title: "Daftar Perusahaan",
-  description: "Daftarkan perusahaan dan akun pemilik Absensi WFH.",
+  description: "Daftarkan perusahaan dan akun pemilik Wehadir.",
 };
 
 export default async function RegisterPage() {

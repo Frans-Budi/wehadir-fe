@@ -3,7 +3,7 @@ import { isWithinPath } from "@/lib/path";
 import type { Role } from "@/types/models";
 
 export function getRoleHome(role: Role): Route {
-  return role === "hr_admin" ? "/admin/employees" : "/check-in";
+  return role === "hr_admin" ? "/admin" : "/check-in";
 }
 
 export function getSafeRedirect(role: Role, from?: string | null): Route {
