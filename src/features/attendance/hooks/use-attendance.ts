@@ -1,0 +1,51 @@
+"use client";
+
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
+import { getJakartaDateString } from "@/lib/date"
+import type { AttendanceRecord } from "@/types/models"
+import {
+  attendanceApi,
+  attendanceKeys,
+  type AttendanceListParams,
+} from "../api/attendance-api"
+
+export function useTodayAttendance(date: string = getJakartaDateString()) {
+  return useQuery({
+    queryKey: attendanceKeys.me(date),
+    queryFn: () => attendanceApi.today(date),
+    staleTime: 0,
+  })
+}
+
+export function useAttendanceList(params: AttendanceListParams) {
+  return useQuery({
+    queryKey: attendanceKeys.list(params),
+    queryFn: () => attendanceApi.list(params),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useAttendanceDetail(attendanceId: string | undefined) {
+  return useQuery({
+    queryKey: attendanceKeys.detail(attendanceId ?? ""),
+    queryFn: () => attendanceApi.get(attendanceId as string),
+    enabled: Boolean(attendanceId),
+  })
+}
+
+export function useCheckIn() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (photo: File) => attendanceApi.checkIn(photo),
+    onSuccess: (record: AttendanceRecord) => {
+      queryClient.setQueryData(attendanceKeys.me(record.workDate), record)
+      void queryClient.invalidateQueries({ queryKey: attendanceKeys.all })
+    },
+  })
+}

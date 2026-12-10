@@ -1,0 +1,56 @@
+"use client";
+
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
+import type { EmployeeFormValues } from "../schemas/employee.schema"
+import {
+  employeeKeys,
+  employeesApi,
+  type EmployeeListParams,
+} from "../api/employees-api"
+
+export function useEmployees(params: EmployeeListParams) {
+  return useQuery({
+    queryKey: employeeKeys.list(params),
+    queryFn: () => employeesApi.list(params),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useCreateEmployee() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: EmployeeFormValues) => employeesApi.create(input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: employeeKeys.all })
+    },
+  })
+}
+
+export function useUpdateEmployee(employeeId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: EmployeeFormValues) =>
+      employeesApi.update(employeeId, input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: employeeKeys.all })
+    },
+  })
+}
+
+export function useDeactivateEmployee() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (employeeId: string) => employeesApi.deactivate(employeeId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: employeeKeys.all })
+    },
+  })
+}
