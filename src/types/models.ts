@@ -38,7 +38,6 @@ export type EmployeeStatus = "active" | "inactive"
 export interface Employee {
   id: string
   companyId: string
-  employeeCode: string
   fullName: string
   email: string
   status: EmployeeStatus
@@ -52,12 +51,6 @@ export interface EmployeeSummary {
   inactive: number
 }
 
-/**
- * How an attendance record was created. `check_in` comes from the employee
- * check-in flow (with photo); `manual` is entered by HR without a photo.
- */
-export type AttendanceSource = "check_in" | "manual"
-
 export interface AttendanceRecord {
   id: string
   employeeId: string
@@ -68,7 +61,6 @@ export interface AttendanceRecord {
   photoUrl: string | null
   photoMime: string
   photoSize: number
-  source: AttendanceSource
   /** Optional keterangan written by the employee during clock-in. */
   note?: string | null
   /** Clock-out side of the demo flow. Legacy records may not have it. */

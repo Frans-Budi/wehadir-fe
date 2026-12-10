@@ -1,25 +1,16 @@
 "use client";
 
 import type { Route } from "next";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Add01Icon,
-  CalendarCheckIcon,
-  RefreshIcon,
-  SearchIcon,
-} from "@hugeicons/core-free-icons";
+import { CalendarCheckIcon } from "@hugeicons/core-free-icons";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
-import { SearchInput } from "@/components/shared/search-input";
 import { DatePicker } from "@/components/shared/date-picker";
 import { DataTable } from "@/components/shared/data-table";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { getErrorMessage } from "@/lib/api-error";
 import {
   formatWorkDate,
@@ -30,10 +21,8 @@ import {
   useAttendanceList,
   useDailySummary,
 } from "@/features/attendance/hooks/use-attendance";
-import { WORKDAY_START_LABEL } from "@/features/attendance/lib/status";
 import { createAttendanceColumns } from "./attendance-columns";
 import { AttendanceMobileCard } from "./attendance-mobile-card";
-import { ManualInputDialog } from "./manual-input-dialog";
 import type { AttendanceRecord } from "@/types/models";
 
 const EMPTY_ATTENDANCE: AttendanceRecord[] = [];
@@ -43,17 +32,13 @@ export function AttendanceContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const queryParam = searchParams.get("q") ?? "";
   const dateParam = searchParams.get("date") ?? "";
   const pageParam = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
 
-  const [searchInput, setSearchInput] = useState(queryParam);
-  const debouncedSearch = useDebouncedValue(searchInput);
   const today = getJakartaDateString();
   // The screen is always scoped to one workday; no date param means today.
   const selectedDate = dateParam || today;
   const isToday = isWorkDateToday(selectedDate);
-  const [manualOpen, setManualOpen] = useState(false);
 
   const replaceParams = useCallback(
     (mutate: (params: URLSearchParams) => void) => {
@@ -67,20 +52,8 @@ export function AttendanceContent() {
     [pathname, router, searchParams],
   );
 
-  useEffect(() => {
-    const normalized = debouncedSearch.trim();
-    if (normalized === queryParam) return;
-
-    replaceParams((next) => {
-      if (normalized) next.set("q", normalized);
-      else next.delete("q");
-      next.delete("page");
-    });
-  }, [debouncedSearch, queryParam, replaceParams]);
-
   const query = useAttendanceList({
     date: selectedDate,
-    query: queryParam || undefined,
     page: pageParam,
   });
   const summaryQuery = useDailySummary(selectedDate);
@@ -102,8 +75,6 @@ export function AttendanceContent() {
 
   const columns = useMemo(() => createAttendanceColumns({ from }), [from]);
 
-  const hasSearch = Boolean(queryParam);
-
   function updateDate(value: string | undefined) {
     replaceParams((next) => {
       // Clearing the picker falls back to today.
@@ -121,34 +92,12 @@ export function AttendanceContent() {
     });
   }
 
-  function resetFilters() {
-    setSearchInput("");
-    // Keep `q` for the debounce effect to clear once the input settles; this
-    // avoids the stale debounced value writing it back into the URL.
-    replaceParams((next) => {
-      next.delete("date");
-      next.delete("page");
-    });
-  }
-
   return (
     <div className="space-y-6">
       <PageHeader
         title="Absensi Harian"
         description={`${formatWorkDate(selectedDate)}${isToday ? " · Hari ini" : ""}`}
-        actions={
-          <>
-            <DatePicker value={selectedDate} onChange={updateDate} />
-            <Button onClick={() => setManualOpen(true)}>
-              <HugeiconsIcon
-                icon={Add01Icon}
-                strokeWidth={1.8}
-                data-icon="inline-start"
-              />
-              Input Manual
-            </Button>
-          </>
-        }
+        actions={<DatePicker value={selectedDate} onChange={updateDate} />}
       />
 
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
@@ -194,31 +143,6 @@ export function AttendanceContent() {
         )}
       </div>
 
-      {summary && (
-        <p className="text-xs text-muted-foreground">
-          Terlambat dihitung dari check-in setelah {WORKDAY_START_LABEL} (Asia/Jakarta).
-        </p>
-      )}
-
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-        <SearchInput
-          value={searchInput}
-          onChange={setSearchInput}
-          placeholder="Cari nama atau kode karyawan…"
-          className="lg:max-w-xs"
-        />
-        {hasSearch && (
-          <Button variant="ghost" size="sm" onClick={resetFilters}>
-            <HugeiconsIcon
-              icon={RefreshIcon}
-              strokeWidth={1.8}
-              data-icon="inline-start"
-            />
-            Reset
-          </Button>
-        )}
-      </div>
-
       {query.isError ? (
         <ErrorState
           title="Catatan absensi tidak dapat dimuat"
@@ -238,35 +162,14 @@ export function AttendanceContent() {
           mobileRow={(record) => <AttendanceMobileCard record={record} from={from} />}
           emptyState={
             <EmptyState
-              icon={hasSearch ? SearchIcon : CalendarCheckIcon}
-              title={
-                hasSearch
-                  ? "Tidak ada absensi yang cocok"
-                  : "Belum ada yang absen pada tanggal ini."
-              }
-              description={
-                hasSearch
-                  ? "Ubah kata kunci, lalu coba lagi."
-                  : "Catatan muncul setelah karyawan check-in atau HR menambahkan input manual."
-              }
+              icon={CalendarCheckIcon}
+              title="Belum ada yang absen pada tanggal ini."
+              description="Catatan muncul setelah karyawan melakukan check-in."
               className="border-0 bg-transparent"
-              action={
-                hasSearch ? (
-                  <Button variant="outline" size="sm" onClick={resetFilters}>
-                    Hapus pencarian
-                  </Button>
-                ) : undefined
-              }
             />
           }
         />
       )}
-
-      <ManualInputDialog
-        open={manualOpen}
-        onOpenChange={setManualOpen}
-        workDate={selectedDate}
-      />
     </div>
   );
 }

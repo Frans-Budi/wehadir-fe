@@ -1,18 +1,19 @@
 import type { ColumnDef } from "@tanstack/react-table"
+import Link from "next/link"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
 import type { DataTableFeatures } from "@/components/shared/data-table-features"
 import { EmployeeStatusBadge } from "@/components/shared/badges"
+import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { formatJakartaDateShort } from "@/lib/date"
+import { getEmployeeDetailHref } from "@/features/employees/lib/detail-href"
 import { getInitials } from "@/lib/utils"
 import type { Employee } from "@/types/models"
-import { EmployeeActionsMenu } from "./employee-actions-menu"
 
 export function createEmployeeColumns({
-  onEdit,
-  onDeactivate,
+  from,
 }: {
-  onEdit: (employee: Employee) => void
-  onDeactivate: (employee: Employee) => void
+  from: string
 }): ColumnDef<DataTableFeatures, Employee>[] {
   return [
     {
@@ -38,36 +39,25 @@ export function createEmployeeColumns({
       },
     },
     {
-      accessorKey: "employeeCode",
-      header: "Kode",
-      cell: ({ row }) => (
-        <span className="font-mono text-xs">{row.original.employeeCode}</span>
-      ),
-    },
-    {
       accessorKey: "status",
       header: "Status",
       cell: ({ row }) => <EmployeeStatusBadge status={row.original.status} />,
-    },
-    {
-      accessorKey: "updatedAt",
-      header: "Diperbarui",
-      cell: ({ row }) => (
-        <span className="text-xs whitespace-nowrap text-muted-foreground">
-          {formatJakartaDateShort(row.original.updatedAt)}
-        </span>
-      ),
     },
     {
       id: "actions",
       header: () => <span className="sr-only">Aksi</span>,
       cell: ({ row }) => (
         <div className="flex justify-end">
-          <EmployeeActionsMenu
-            employee={row.original}
-            onEdit={onEdit}
-            onDeactivate={onDeactivate}
-          />
+          <Button asChild variant="outline" size="sm">
+            <Link href={getEmployeeDetailHref(row.original.id, from)}>
+              Detail
+              <HugeiconsIcon
+                icon={ArrowRight01Icon}
+                strokeWidth={1.8}
+                data-icon="inline-end"
+              />
+            </Link>
+          </Button>
         </div>
       ),
     },

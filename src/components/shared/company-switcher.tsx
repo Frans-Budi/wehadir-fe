@@ -40,7 +40,7 @@ export function CompanySwitcher({ className }: { className?: string }) {
     return (
       <span
         className={cn(
-          "inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-border/70 bg-muted/60 px-2.5",
+          "inline-flex h-9 w-full min-w-0 items-center gap-2 rounded-full border border-border/70 bg-muted/60 px-2.5 md:w-auto md:shrink-0",
           className,
         )}
       >
@@ -50,10 +50,9 @@ export function CompanySwitcher({ className }: { className?: string }) {
           className="size-4 shrink-0 text-brand-emerald"
           aria-hidden="true"
         />
-        <span className="hidden max-w-28 truncate text-sm font-medium md:inline-block md:max-w-40 lg:max-w-52">
+        <span className="min-w-0 flex-1 truncate text-sm font-medium md:max-w-40 md:flex-none lg:max-w-52">
           {companyLabel}
         </span>
-        <span className="sr-only md:hidden">{companyLabel}</span>
       </span>
     );
   }
@@ -67,7 +66,7 @@ export function CompanySwitcher({ className }: { className?: string }) {
           aria-label={`Perusahaan aktif: ${companyLabel}`}
           title={`Perusahaan aktif: ${companyLabel}`}
           className={cn(
-            "h-9 shrink-0 gap-2 rounded-full border-border/70 bg-muted/60 px-2.5 hover:bg-muted",
+            "h-9 w-full min-w-0 gap-2 rounded-full border-border/70 bg-muted/60 px-2.5 hover:bg-muted md:w-auto md:shrink-0",
             className,
           )}
         >
@@ -77,13 +76,13 @@ export function CompanySwitcher({ className }: { className?: string }) {
             className="size-4 shrink-0 text-brand-emerald"
             aria-hidden="true"
           />
-          <span className="hidden max-w-28 truncate text-sm font-medium md:inline-block md:max-w-40 lg:max-w-52">
+          <span className="min-w-0 flex-1 truncate text-left text-sm font-medium md:max-w-40 md:flex-none lg:max-w-52">
             {companyLabel}
           </span>
           <HugeiconsIcon
             icon={ArrowDown01Icon}
             strokeWidth={2}
-            className="hidden size-3.5 shrink-0 text-muted-foreground md:block"
+            className="size-3.5 shrink-0 text-muted-foreground"
             aria-hidden="true"
           />
         </Button>

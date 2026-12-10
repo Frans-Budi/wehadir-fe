@@ -79,11 +79,10 @@ Kontrak API yang diharapkan (dipakai oleh mode mock dan mode real):
 | `DELETE` | `/api/employees/:id` | HR (menonaktifkan) |
 | `POST` | `/api/attendance/check-in` | Karyawan (multipart `photo`) |
 | `GET` | `/api/attendance/me?date=` | Karyawan |
-| `GET` | `/api/attendance` | HR |
+| `GET` | `/api/attendance` | HR — daftar absensi harian |
 | `GET` | `/api/attendance/:id` | HR atau pemilik |
 | `GET` | `/api/attendance/:id/photo-url` | HR atau pemilik |
 | `GET` | `/api/attendance/daily-summary?date=` | HR — rekap hadir/terlambat/belum hadir/cuti satu hari |
-| `POST` | `/api/attendance/manual` | HR — input absensi manual (tanpa foto) |
 | `GET` | `/api/leaves` | HR — daftar cuti & izin + ringkasan status |
 | `PATCH` | `/api/leaves/:id` | HR — setujui/tolak pengajuan menunggu |
 | `GET` / `PATCH` | `/api/company` | HR — nama & alamat perusahaan |
@@ -100,9 +99,10 @@ Cookie sesi, validasi peran, dan URL foto bertanda tangan tetap menjadi tanggung
 | `/register` | Publik | Daftar perusahaan + akun pemilik | `GuestOnly` |
 | `/register/otp` | Publik | Verifikasi 4 digit kode email | `GuestOnly` |
 | `/check-in` | Karyawan | Status hari ini + form check-in | `RequireRole("employee")` |
-| `/admin` | HR | Dashboard ringkasan + aktivitas absensi terbaru | `RequireRole("hr_admin")` |
-| `/admin/employees` | HR | CRUD data master karyawan | HR |
-| `/admin/attendance` | HR | Absensi harian per tanggal, input manual | HR |
+| `/admin/dashboard` | HR | Dashboard ringkasan + aktivitas absensi terbaru | `RequireRole("hr_admin")` |
+| `/admin/employees` | HR | Daftar karyawan, tambah via Sheet | HR |
+| `/admin/employees/:employeeId` | HR | Detail karyawan + form update (slug = ID unik) | HR |
+| `/admin/attendance` | HR | Absensi harian per tanggal (masuk/keluar) | HR |
 | `/admin/attendance/:attendanceId` | HR | Detail foto dan metadata | HR + hanya baca |
 | `/admin/leaves` | HR | Cuti & izin, filter status, setujui/tolak | HR |
 | `/admin/settings` | HR | Pengaturan perusahaan (nama + alamat) | HR |
@@ -145,8 +145,9 @@ src/
 │   │       └── _components/       # CheckInContent, PhotoUploader, receipt
 │   ├── admin/
 │   │   ├── layout.tsx             # RequireRole("hr_admin") + AdminLayout
-│   │   ├── page.tsx               # Dashboard + aktivitas absensi terbaru
-│   │   ├── employees/             # page.tsx + _components
+│   │   ├── page.tsx               # Redirect alias ke /admin/dashboard
+│   │   ├── dashboard/             # page.tsx + _components (Dashboard)
+│   │   ├── employees/             # page.tsx + _components + [employeeId]
 │   │   ├── attendance/            # page.tsx, [attendanceId], _components
 │   │   ├── leaves/                # page.tsx + _components (Cuti & Izin)
 │   │   ├── settings/              # page.tsx + _components (perusahaan)
@@ -197,7 +198,7 @@ Aturan singkat:
 - Identitas visual memakai logo dari `public/logo.svg` (mark inline `BrandMark`) dengan favicon navy/emerald; token warna ada di `src/app/globals.css` — primary navy `#19335A`, secondary emerald `#14B87A`.
 - Check-in: validasi JPG/PNG maksimal 5 MB, drag-and-drop, pratinjau, progress state, error 409 untuk check-in ganda, dan receipt dengan waktu server WIB.
 - HR karyawan: pencarian debounce, filter status, pagination server, dialog create/edit dengan error field dari API (mis. kode duplikat), konfirmasi nonaktifkan.
-- HR absensi: tampilan harian per tanggal di URL, rekap Hadir/Terlambat/Belum Hadir/Perlu Approval, input manual oleh HR (catatan tanpa foto bertanda "Manual"), thumbnail, dan detail read-only dengan badge sumber catatan. Tombol kembali memakai parameter `?from=` yang divalidasi.
+- HR absensi: tampilan harian per tanggal di URL, rekap Hadir/Terlambat/Belum Hadir/Perlu Approval, dan daftar masuk/keluar dengan tautan detail read-only. Tombol kembali memakai parameter `?from=` yang divalidasi.
 - Dashboard HR: kartu ringkasan harian (Karyawan Aktif, Hadir, Terlambat, Sedang Cuti) yang dapat diklik menuju halamannya, plus kartu "Aktivitas Absensi Terbaru".
 - Cuti & Izin: filter tab status (Menunggu/Disetujui/Ditolak/Semua) dengan hitungan, kartu pengajuan, dialog detail, dan keputusan Setujui/Tolak untuk pengajuan menunggu.
 - Pengaturan perusahaan: ubah nama (wajib) dan alamat; perubahan nama langsung memperbarui sidebar dan header. Profil akun: ubah nama; email read-only pada demo.

@@ -1,12 +1,6 @@
 import { z } from "zod"
 
 export const employeeSchema = z.object({
-  employeeCode: z
-    .string()
-    .trim()
-    .min(1, "Kode karyawan wajib diisi.")
-    .max(32, "Kode karyawan maksimal 32 karakter.")
-    .regex(/^[A-Za-z0-9-]+$/, "Gunakan huruf, angka, atau tanda hubung."),
   fullName: z
     .string()
     .trim()

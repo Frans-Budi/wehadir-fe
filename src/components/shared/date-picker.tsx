@@ -54,7 +54,7 @@ export function DatePicker({
           {value ? formatWorkDateShort(value) : placeholder}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
+      <PopoverContent className="w-auto p-0" align="end">
         <Calendar
           mode="single"
           selected={selected}

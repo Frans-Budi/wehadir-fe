@@ -150,7 +150,6 @@ function createSeedDb(): MockDb {
     {
       id: "emp_001",
       companyId: "cmp_demo",
-      employeeCode: "EMP-001",
       fullName: "Budi Santoso",
       email: "budi@absensi.test",
       status: "active",
@@ -160,7 +159,6 @@ function createSeedDb(): MockDb {
     {
       id: "emp_002",
       companyId: "cmp_demo",
-      employeeCode: "EMP-002",
       fullName: "Rina Kartika",
       email: "rina@absensi.test",
       status: "active",
@@ -170,7 +168,6 @@ function createSeedDb(): MockDb {
     {
       id: "emp_003",
       companyId: "cmp_demo",
-      employeeCode: "EMP-003",
       fullName: "Agus Prasetyo",
       email: "agus@absensi.test",
       status: "inactive",
@@ -180,7 +177,6 @@ function createSeedDb(): MockDb {
     {
       id: "emp_004",
       companyId: "cmp_demo",
-      employeeCode: "EMP-004",
       fullName: "Maya Lestari",
       email: "maya@absensi.test",
       status: "active",
@@ -190,7 +186,6 @@ function createSeedDb(): MockDb {
     {
       id: "emp_005",
       companyId: "cmp_demo",
-      employeeCode: "EMP-005",
       fullName: "Dimas Pratama",
       email: "dimas@absensi.test",
       status: "active",
@@ -200,7 +195,6 @@ function createSeedDb(): MockDb {
     {
       id: "emp_006",
       companyId: "cmp_demo",
-      employeeCode: "EMP-006",
       fullName: "Nadia Putri",
       email: "nadia@absensi.test",
       status: "active",
@@ -270,6 +264,10 @@ function createSeedDb(): MockDb {
       const utcMinutes = jakartaMinutes - 7 * 60
       const hour = String(Math.floor(utcMinutes / 60)).padStart(2, "0")
       const minute = String(utcMinutes % 60).padStart(2, "0")
+      // Past workdays are already over, so they carry a clock-out time.
+      const checkOutUtcMinutes = jakartaMinutes + 8 * 60 + ((dayIndex * 13 + employeeIndex * 29) % 45) - 7 * 60
+      const outHour = String(Math.floor(checkOutUtcMinutes / 60)).padStart(2, "0")
+      const outMinute = String(checkOutUtcMinutes % 60).padStart(2, "0")
       const photo = createSeedPhoto(
         employee.fullName,
         workDate,
@@ -277,16 +275,16 @@ function createSeedDb(): MockDb {
       )
 
       attendance.push({
-        id: `att_${workDate}_${employee.employeeCode}`,
+        id: `att_${workDate}_${employee.id}`,
         employeeId: employee.id,
-        employeeCode: employee.employeeCode,
+          employeeCode: employee.id,
         employeeName: employee.fullName,
         workDate,
         checkInAt: new Date(`${workDate}T${hour}:${minute}:00.000Z`).toISOString(),
+        checkOutAt: new Date(`${workDate}T${outHour}:${outMinute}:00.000Z`).toISOString(),
         photoUrl: photo.url,
         photoMime: photo.mime,
         photoSize: photo.size,
-        source: "check_in",
       })
     })
   })
@@ -298,16 +296,17 @@ function createSeedDb(): MockDb {
     const today = getJakartaDateString()
     const photo = createSeedPhoto(rina.fullName, today, 3)
     attendance.push({
-      id: `att_${today}_${rina.employeeCode}`,
+      id: `att_${today}_${rina.id}`,
       employeeId: rina.id,
-      employeeCode: rina.employeeCode,
+      employeeCode: rina.id,
       employeeName: rina.fullName,
       workDate: today,
       checkInAt: new Date(`${today}T00:52:00.000Z`).toISOString(),
+      // Still working — clock-out stays null so the employee flow can test it.
+      checkOutAt: null,
       photoUrl: photo.url,
       photoMime: photo.mime,
       photoSize: photo.size,
-      source: "check_in",
     })
   }
 
@@ -352,7 +351,7 @@ function createSeedCorrections(employees: Employee[]): AttendanceCorrection[] {
     corrections.push({
       id: `cor_${crypto.randomUUID()}`,
       employeeId: employee.id,
-      employeeCode: employee.employeeCode,
+        employeeCode: employee.id,
       employeeName: employee.fullName,
       workDate,
       time,
@@ -428,7 +427,7 @@ function createSeedLeaves(employees: Employee[]): LeaveRequest[] {
     leaves.push({
       id: `lv_${employeeId}_${type}_${startDate}`,
       employeeId: employee.id,
-      employeeCode: employee.employeeCode,
+        employeeCode: employee.id,
       employeeName: employee.fullName,
       type,
       status,
@@ -510,14 +509,14 @@ function persist(db: MockDb): void {
 }
 
 /**
- * Older databases predate `AttendanceRecord.source`, the `leaves` and
- * `corrections` collections. Keep user data (registered accounts, created
+ * Older databases predate `checkOutAt` on attendance records and the `leaves`
+ * and `corrections` collections. Keep user data (registered accounts, created
  * employees) and graft the new fields on top of it.
  */
 function migrateLegacyDb(parsed: MockDb): MockDb {
   const attendance = (parsed.attendance ?? []).map((record) => ({
     ...record,
-    source: record.source ?? "check_in",
+    checkOutAt: record.checkOutAt ?? null,
   })) as AttendanceRecord[]
 
   const leaves = Array.isArray(parsed.leaves)

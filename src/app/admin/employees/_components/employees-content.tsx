@@ -1,104 +1,78 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react"
-import { HugeiconsIcon } from "@hugeicons/react"
-import {
-  Add01Icon,
-  FilterIcon,
-  RefreshIcon,
-  UserMultiple02Icon,
-} from "@hugeicons/core-free-icons"
-import { PageHeader } from "@/components/shared/page-header"
-import { StatCard } from "@/components/shared/stat-card"
-import { SearchInput } from "@/components/shared/search-input"
-import { DataTable } from "@/components/shared/data-table"
-import { EmptyState } from "@/components/shared/empty-state"
-import { ErrorState } from "@/components/shared/error-state"
-import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
+import { useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Add01Icon, FilterIcon, RefreshIcon, UserMultiple02Icon } from "@hugeicons/core-free-icons";
+import { PageHeader } from "@/components/shared/page-header";
+import { StatCard } from "@/components/shared/stat-card";
+import { SearchInput } from "@/components/shared/search-input";
+import { DataTable } from "@/components/shared/data-table";
+import { EmptyState } from "@/components/shared/empty-state";
+import { ErrorState } from "@/components/shared/error-state";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { useDebouncedValue } from "@/hooks/use-debounced-value"
-import { getErrorMessage } from "@/lib/api-error"
-import type { Employee, EmployeeStatus } from "@/types/models"
-import { useEmployees } from "@/features/employees/hooks/use-employees"
-import { createEmployeeColumns } from "./employee-columns"
-import { EmployeeFormDialog } from "./employee-form-dialog"
-import { DeactivateEmployeeDialog } from "./deactivate-employee-dialog"
-import { EmployeeMobileCard } from "./employee-mobile-card"
+} from "@/components/ui/select";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { getErrorMessage } from "@/lib/api-error";
+import type { Employee, EmployeeStatus } from "@/types/models";
+import { useEmployees } from "@/features/employees/hooks/use-employees";
+import { createEmployeeColumns } from "./employee-columns";
+import { EmployeeFormSheet } from "./employee-form-sheet";
+import { DeactivateEmployeeDialog } from "./deactivate-employee-dialog";
+import { EmployeeMobileCard } from "./employee-mobile-card";
 
-type StatusFilter = EmployeeStatus | "all"
+type StatusFilter = EmployeeStatus | "all";
 
-const EMPTY_EMPLOYEES: Employee[] = []
+const EMPTY_EMPLOYEES: Employee[] = [];
 
 export function EmployeesContent() {
-  const [search, setSearch] = useState("")
-  const debouncedSearch = useDebouncedValue(search)
-  const [status, setStatus] = useState<StatusFilter>("all")
-  const [page, setPage] = useState(1)
-  const [formOpen, setFormOpen] = useState(false)
-  const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null)
-  const [deactivatingEmployee, setDeactivatingEmployee] =
-    useState<Employee | null>(null)
+  const pathname = usePathname();
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search);
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const [page, setPage] = useState(1);
+  const [formOpen, setFormOpen] = useState(false);
+  const [deactivatingEmployee, setDeactivatingEmployee] = useState<Employee | null>(null);
 
   const query = useEmployees({
     query: debouncedSearch || undefined,
     status,
     page,
-  })
+  });
 
-  const currentPage = query.data?.page ?? page
+  const currentPage = query.data?.page ?? page;
 
-  const handleEdit = useCallback((employee: Employee) => {
-    setEditingEmployee(employee)
-    setFormOpen(true)
-  }, [])
+  const columns = useMemo(() => createEmployeeColumns({ from: pathname }), [pathname]);
 
-  const handleDeactivate = useCallback((employee: Employee) => {
-    setDeactivatingEmployee(employee)
-  }, [])
+  const summary = query.data?.summary;
+  const isFiltered = Boolean(debouncedSearch) || status !== "all";
 
-  const columns = useMemo(
-    () =>
-      createEmployeeColumns({
-        onEdit: handleEdit,
-        onDeactivate: handleDeactivate,
-      }),
-    [handleDeactivate, handleEdit],
-  )
-
-  const summary = query.data?.summary
-  const isFiltered = Boolean(debouncedSearch) || status !== "all"
-
-  function openCreateDialog() {
-    setEditingEmployee(null)
-    setFormOpen(true)
+  function openCreateSheet() {
+    setFormOpen(true);
   }
 
   function resetFilters() {
-    setSearch("")
-    setStatus("all")
-    setPage(1)
+    setSearch("");
+    setStatus("all");
+    setPage(1);
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Karyawan"
-        description="Kelola data karyawan dan status akun. Nonaktifkan karyawan untuk memblokir login tanpa menghapus riwayat absensi."
+        description="Kelola data karyawan dan status akun"
         actions={
-          <Button onClick={openCreateDialog}>
-            <HugeiconsIcon
-              icon={Add01Icon}
-              strokeWidth={1.8}
-              data-icon="inline-start"
-            />
-            Tambah karyawan
+          <Button onClick={openCreateSheet}>
+            <HugeiconsIcon icon={Add01Icon} strokeWidth={1.8} data-icon="inline-start" />
+            Tambah
           </Button>
         }
       />
@@ -110,24 +84,9 @@ export function EmployeesContent() {
           ))
         ) : (
           <>
-            <StatCard
-              label="Total karyawan"
-              value={summary?.total ?? "—"}
-              tone="primary"
-              compact
-            />
-            <StatCard
-              label="Aktif"
-              value={summary?.active ?? "—"}
-              tone="success"
-              compact
-            />
-            <StatCard
-              label="Nonaktif"
-              value={summary?.inactive ?? "—"}
-              tone="muted"
-              compact
-            />
+            <StatCard label="Total karyawan" value={summary?.total ?? "—"} tone="primary" compact />
+            <StatCard label="Aktif" value={summary?.active ?? "—"} tone="success" compact />
+            <StatCard label="Nonaktif" value={summary?.inactive ?? "—"} tone="muted" compact />
           </>
         )}
       </div>
@@ -136,18 +95,18 @@ export function EmployeesContent() {
         <SearchInput
           value={search}
           onChange={(value) => {
-            setSearch(value)
-            setPage(1)
+            setSearch(value);
+            setPage(1);
           }}
-          placeholder="Cari nama, kode, atau email…"
+          placeholder="Cari nama atau email…"
           className="lg:max-w-sm"
         />
         <div className="flex flex-wrap items-center gap-2">
           <Select
             value={status}
             onValueChange={(value) => {
-              setStatus(value as StatusFilter)
-              setPage(1)
+              setStatus(value as StatusFilter);
+              setPage(1);
             }}
           >
             <SelectTrigger className="w-40 bg-card" aria-label="Filter status">
@@ -161,11 +120,7 @@ export function EmployeesContent() {
           </Select>
           {isFiltered && (
             <Button variant="ghost" size="sm" onClick={resetFilters}>
-              <HugeiconsIcon
-                icon={RefreshIcon}
-                strokeWidth={1.8}
-                data-icon="inline-start"
-              />
+              <HugeiconsIcon icon={RefreshIcon} strokeWidth={1.8} data-icon="inline-start" />
               Reset
             </Button>
           )}
@@ -188,21 +143,11 @@ export function EmployeesContent() {
           pageCount={query.data?.totalPages ?? 1}
           total={query.data?.total ?? 0}
           onPageChange={(pageIndex) => setPage(pageIndex + 1)}
-          mobileRow={(employee) => (
-            <EmployeeMobileCard
-              employee={employee}
-              onEdit={handleEdit}
-              onDeactivate={handleDeactivate}
-            />
-          )}
+          mobileRow={(employee) => <EmployeeMobileCard employee={employee} from={pathname} />}
           emptyState={
             <EmptyState
               icon={isFiltered ? FilterIcon : UserMultiple02Icon}
-              title={
-                isFiltered
-                  ? "Tidak ada karyawan yang cocok"
-                  : "Belum ada karyawan"
-              }
+              title={isFiltered ? "Tidak ada karyawan yang cocok" : "Belum ada karyawan"}
               description={
                 isFiltered
                   ? "Ubah kata kunci atau status, lalu coba lagi."
@@ -215,12 +160,8 @@ export function EmployeesContent() {
                     Hapus filter
                   </Button>
                 ) : (
-                  <Button size="sm" onClick={openCreateDialog}>
-                    <HugeiconsIcon
-                      icon={Add01Icon}
-                      strokeWidth={1.8}
-                      data-icon="inline-start"
-                    />
+                  <Button size="sm" onClick={openCreateSheet}>
+                    <HugeiconsIcon icon={Add01Icon} strokeWidth={1.8} data-icon="inline-start" />
                     Tambah karyawan
                   </Button>
                 )
@@ -231,22 +172,18 @@ export function EmployeesContent() {
       )}
 
       <p className="text-xs text-muted-foreground">
-        Karyawan nonaktif tidak dapat masuk, tetapi absensi yang sudah tercatat
-        tetap dapat ditinjau pada menu Absensi.
+        Karyawan nonaktif tidak dapat masuk, tetapi absensi yang sudah tercatat tetap dapat ditinjau
+        pada menu Absensi.
       </p>
 
-      <EmployeeFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        employee={editingEmployee}
-      />
+      <EmployeeFormSheet open={formOpen} onOpenChange={setFormOpen} />
       <DeactivateEmployeeDialog
         employee={deactivatingEmployee}
         open={Boolean(deactivatingEmployee)}
         onOpenChange={(open) => {
-          if (!open) setDeactivatingEmployee(null)
+          if (!open) setDeactivatingEmployee(null);
         }}
       />
     </div>
-  )
+  );
 }

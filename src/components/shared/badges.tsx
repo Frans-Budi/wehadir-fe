@@ -91,14 +91,6 @@ export function LeaveStatusBadge({
   );
 }
 
-export function ManualAttendanceBadge({ className }: { className?: string }) {
-  return (
-    <Badge variant="secondary" className={cn("h-4.5 px-1.5 text-[10px]", className)}>
-      Input manual
-    </Badge>
-  );
-}
-
 export function CorrectionStatusBadge({
   status,
   className,

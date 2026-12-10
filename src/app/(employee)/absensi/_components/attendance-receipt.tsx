@@ -8,10 +8,7 @@ import {
   Logout03Icon,
 } from "@hugeicons/core-free-icons"
 import { Card } from "@/components/ui/card"
-import {
-  ManualAttendanceBadge,
-  RecordedBadge,
-} from "@/components/shared/badges"
+import { RecordedBadge } from "@/components/shared/badges"
 import {
   formatJakartaTime,
   formatWorkDate,
@@ -33,7 +30,6 @@ export function AttendanceReceipt({ record }: { record: AttendanceRecord }) {
         <div className="flex flex-col justify-center p-5 sm:p-6">
           <div className="flex flex-wrap items-center gap-2">
             <RecordedBadge />
-            {record.source === "manual" && <ManualAttendanceBadge />}
             <span className="font-mono text-xs text-muted-foreground">
               {record.employeeCode}
             </span>

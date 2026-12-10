@@ -13,7 +13,6 @@ import {
   attendanceKeys,
   type AttendanceListParams,
 } from "../api/attendance-api"
-import type { ManualAttendanceFormValues } from "../schemas/manual-attendance.schema"
 import type { LupaAbsenFormValues } from "../schemas/lupa-absen.schema"
 
 export function useTodayAttendance(date: string = getJakartaDateString()) {
@@ -91,19 +90,5 @@ export function useDailySummary(date: string) {
   return useQuery({
     queryKey: attendanceKeys.dailySummary(date),
     queryFn: () => attendanceApi.dailySummary(date),
-  })
-}
-
-export function useCreateManualAttendance() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (input: ManualAttendanceFormValues) =>
-      attendanceApi.manualInput(input),
-    onSuccess: (record: AttendanceRecord) => {
-      queryClient.setQueryData(attendanceKeys.detail(record.id), record)
-      // Manual records change both the list and the daily rollup counts.
-      void queryClient.invalidateQueries({ queryKey: attendanceKeys.all })
-    },
   })
 }

@@ -34,8 +34,9 @@
 └── /check-in
 
 /admin/                   RequireRole(hr_admin) + AdminLayout
-├── (index)               Dashboard: daily rollup + recent activity
-├── /employees            HR employee master
+├── (index)               Redirect alias → /admin/dashboard
+├── /dashboard            Dashboard: daily rollup + recent activity
+├── /employees            HR employee list (+ detail /[id] with edit form)
 ├── /attendance           HR daily attendance + manual input
 ├── /attendance/[id]      HR attendance detail (read-only)
 ├── /leaves               HR leave & permit list with status tabs

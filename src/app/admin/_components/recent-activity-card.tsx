@@ -6,7 +6,6 @@ import {
   ArrowRight01Icon,
   CalendarCheckIcon,
   CheckmarkCircle02Icon,
-  PencilEdit01Icon,
 } from "@hugeicons/core-free-icons";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -60,42 +59,30 @@ export function RecentActivityCard({ className }: { className?: string }) {
         <EmptyState
           icon={CalendarCheckIcon}
           title="Belum ada aktivitas absensi"
-          description="Aktivitas muncul setelah karyawan mengirim check-in atau HR menambahkan input manual."
+          description="Aktivitas muncul setelah karyawan mengirim check-in."
           className="border-0 bg-transparent"
         />
       ) : (
         <ul className="divide-y">
-          {items.map((record) => {
-            const isManual = record.source === "manual";
-
-            return (
-              <li key={record.id} className="flex items-center gap-3 px-5 py-3.5">
-                <span
-                  className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-full",
-                    isManual ? "bg-primary/10 text-primary" : "bg-success/10 text-success",
-                  )}
-                  aria-hidden="true"
-                >
-                  <HugeiconsIcon
-                    icon={isManual ? PencilEdit01Icon : CheckmarkCircle02Icon}
-                    size={18}
-                    strokeWidth={2}
-                  />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{record.employeeName}</p>
-                  <p className="truncate text-sm text-muted-foreground">
-                    {isManual ? "Input manual" : "Check-in"} ·{" "}
-                    {formatWorkDateShort(record.workDate)}
-                  </p>
-                </div>
-                <p className="shrink-0 font-semibold text-tabular">
-                  {formatJakartaTime(record.checkInAt)}
+          {items.map((record) => (
+            <li key={record.id} className="flex items-center gap-3 px-5 py-3.5">
+              <span
+                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-success/10 text-success"
+                aria-hidden="true"
+              >
+                <HugeiconsIcon icon={CheckmarkCircle02Icon} size={18} strokeWidth={2} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{record.employeeName}</p>
+                <p className="truncate text-sm text-muted-foreground">
+                  Check-in · {formatWorkDateShort(record.workDate)}
                 </p>
-              </li>
-            );
-          })}
+              </div>
+              <p className="shrink-0 font-semibold text-tabular">
+                {formatJakartaTime(record.checkInAt)}
+              </p>
+            </li>
+          ))}
         </ul>
       )}
     </Card>

@@ -1,23 +1,31 @@
-import Link from "next/link"
-import type { Route } from "next"
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
-import { Card } from "@/components/ui/card"
-import { cn } from "@/lib/utils"
+import Link from "next/link";
+import type { Route } from "next";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 const toneClasses = {
   primary: "bg-primary/10 text-primary",
   success: "bg-success/10 text-success",
   warning: "bg-warning/15 text-warning-foreground dark:text-warning",
   muted: "bg-muted text-muted-foreground",
-} as const
+} as const;
 
 const valueClasses: Record<keyof typeof toneClasses, string> = {
   primary: "text-primary",
   success: "text-success",
   warning: "text-warning-foreground dark:text-warning",
   muted: "text-foreground",
-}
+};
+
+/** Label tint per tone so compact cards are distinguishable at a glance. */
+const labelClasses: Record<keyof typeof toneClasses, string> = {
+  primary: "text-primary",
+  success: "text-success",
+  warning: "text-warning-foreground dark:text-warning",
+  muted: "text-muted-foreground",
+};
 
 export function StatCard({
   label,
@@ -29,17 +37,14 @@ export function StatCard({
   compact = false,
   className,
 }: {
-  label: string
-  value: string | number
-  hint?: string
-  /** Optional; omitted in compact mode. */
-  icon?: IconSvgElement
-  tone?: keyof typeof toneClasses
-  /** Makes the whole card a link and shows a chevron, like the dashboard cards. */
-  href?: Route
-  /** Bare number + label without the icon tile. */
-  compact?: boolean
-  className?: string
+  label: string;
+  value: string | number;
+  hint?: string;
+  icon?: IconSvgElement;
+  tone?: keyof typeof toneClasses;
+  href?: Route;
+  compact?: boolean;
+  className?: string;
 }) {
   const body = (
     <>
@@ -76,24 +81,21 @@ export function StatCard({
       <p
         className={cn(
           "text-sm font-medium leading-snug",
+          compact && labelClasses[tone],
           compact ? "mt-1" : "mt-1.5",
         )}
       >
         {label}
       </p>
-      {hint && (
-        <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
-          {hint}
-        </p>
-      )}
+      {hint && <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{hint}</p>}
     </>
-  )
+  );
 
   const cardClassName = cn(
     "group/stat gap-0 p-4 shadow-sm",
     href && "transition-shadow group-hover:shadow-md",
     className,
-  )
+  );
 
   if (href) {
     return (
@@ -103,8 +105,8 @@ export function StatCard({
       >
         <Card className={cardClassName}>{body}</Card>
       </Link>
-    )
+    );
   }
 
-  return <Card className={cardClassName}>{body}</Card>
+  return <Card className={cardClassName}>{body}</Card>;
 }

@@ -51,7 +51,7 @@ export function DeactivateEmployeeDialog({
           <AlertDialogTitle>Nonaktifkan karyawan?</AlertDialogTitle>
           <AlertDialogDescription>
             {employee
-              ? `${employee.fullName} (${employee.employeeCode}) tidak akan dapat masuk lagi. Riwayat absensi tetap tersimpan dan dapat ditinjau HR.`
+              ? `${employee.fullName} tidak akan dapat masuk lagi. Riwayat absensi tetap tersimpan dan dapat ditinjau HR.`
               : "Karyawan tidak akan dapat masuk lagi. Riwayat absensi tetap tersimpan."}
           </AlertDialogDescription>
         </AlertDialogHeader>

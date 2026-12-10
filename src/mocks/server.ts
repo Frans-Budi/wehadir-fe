@@ -43,7 +43,6 @@ const LEAVE_PAGE_SIZE = 10
 const VERIFICATION_TTL_MS = 10 * 60 * 1000
 
 interface EmployeeInput {
-  employeeCode: string
   fullName: string
   email: string
   status: EmployeeStatus
@@ -92,16 +91,15 @@ function readBody<T>(body: unknown): T {
 
 function normalizeEmployeeInput(body: unknown): EmployeeInput {
   const input = readBody<Partial<EmployeeInput>>(body)
-  const employeeCode = String(input.employeeCode ?? "").trim().toUpperCase()
   const fullName = String(input.fullName ?? "").trim()
   const email = String(input.email ?? "").trim().toLowerCase()
   const status: EmployeeStatus = input.status === "inactive" ? "inactive" : "active"
 
-  if (!employeeCode || !fullName || !email) {
-    throw new ApiError(400, "VALIDATION_ERROR", "Semua kolom wajib diisi.")
+  if (!fullName || !email) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Nama dan email wajib diisi.")
   }
 
-  return { employeeCode, fullName, email, status }
+  return { fullName, email, status }
 }
 
 function normalizeRegisterInput(body: unknown): RegisterInput {
@@ -406,7 +404,6 @@ function handleEmployeesGet(
       const matchesQuery =
         !query ||
         employee.fullName.toLowerCase().includes(query) ||
-        employee.employeeCode.toLowerCase().includes(query) ||
         employee.email.toLowerCase().includes(query)
       const matchesStatus = !status || status === "all" || employee.status === status
       return matchesQuery && matchesStatus
@@ -425,18 +422,6 @@ function handleEmployeeCreate(
   body: unknown,
 ): Employee {
   const input = normalizeEmployeeInput(body)
-
-  if (
-    db.employees.some(
-      (item) =>
-        item.companyId === user.companyId &&
-        item.employeeCode === input.employeeCode,
-    )
-  ) {
-    throw new ApiError(409, "EMPLOYEE_CODE_EXISTS", "Kode karyawan sudah digunakan.", {
-      field: "employeeCode",
-    })
-  }
 
   if (
     db.employees.some(
@@ -486,19 +471,6 @@ function handleEmployeeUpdate(
       (item) =>
         item.companyId === user.companyId &&
         item.id !== employeeId &&
-        item.employeeCode === input.employeeCode,
-    )
-  ) {
-    throw new ApiError(409, "EMPLOYEE_CODE_EXISTS", "Kode karyawan sudah digunakan.", {
-      field: "employeeCode",
-    })
-  }
-
-  if (
-    db.employees.some(
-      (item) =>
-        item.companyId === user.companyId &&
-        item.id !== employeeId &&
         item.email.toLowerCase() === input.email,
     )
   ) {
@@ -521,7 +493,6 @@ function handleEmployeeUpdate(
   if (linkedUser) {
     linkedUser.name = updated.fullName
     linkedUser.email = updated.email
-    linkedUser.employeeCode = updated.employeeCode
     linkedUser.isActive = updated.status === "active"
   }
 
@@ -607,14 +578,13 @@ async function handleCheckIn(db: MockDb, user: MockUser, body: unknown): Promise
   const record: AttendanceRecord = {
     id: `att_${crypto.randomUUID()}`,
     employeeId: employee.id,
-    employeeCode: employee.employeeCode,
+    employeeCode: employee.id,
     employeeName: employee.fullName,
     workDate,
     checkInAt: new Date().toISOString(),
     photoUrl,
     photoMime: "image/jpeg",
     photoSize,
-    source: "check_in",
     note: note || null,
   }
 
@@ -792,88 +762,6 @@ function handleDailySummary(
   }
 }
 
-function handleManualAttendance(
-  db: MockDb,
-  user: MockUser,
-  body: unknown,
-): AttendanceRecord {
-  requireRole(user, "hr_admin")
-
-  const input = readBody<{
-    employeeId?: string
-    workDate?: string
-    time?: string
-  }>(body)
-  const employeeId = String(input.employeeId ?? "")
-  const workDate = String(input.workDate ?? "").trim()
-  const time = String(input.time ?? "").trim()
-
-  if (
-    !employeeId ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(workDate) ||
-    !/^\d{2}:\d{2}$/.test(time)
-  ) {
-    throw new ApiError(
-      400,
-      "VALIDATION_ERROR",
-      "Lengkapi karyawan, tanggal, dan jam check-in.",
-    )
-  }
-
-  if (workDate > getJakartaDateString()) {
-    throw new ApiError(
-      400,
-      "INVALID_DATE",
-      "Tidak dapat mengisi absensi untuk tanggal mendatang.",
-    )
-  }
-
-  const employee = db.employees.find(
-    (item) => item.id === employeeId && item.companyId === user.companyId,
-  )
-  if (!employee) {
-    throw new ApiError(404, "EMPLOYEE_NOT_FOUND", "Karyawan tidak ditemukan.")
-  }
-
-  if (employee.status !== "active") {
-    throw new ApiError(
-      400,
-      "EMPLOYEE_INACTIVE",
-      "Karyawan tidak aktif, tidak dapat diabsen.",
-    )
-  }
-
-  const duplicate = db.attendance.find(
-    (item) => item.employeeId === employeeId && item.workDate === workDate,
-  )
-  if (duplicate) {
-    throw new ApiError(
-      409,
-      "ATTENDANCE_ALREADY_EXISTS",
-      `${employee.fullName} sudah memiliki catatan absensi pada tanggal tersebut.`,
-      { workDate },
-    )
-  }
-
-  // HR asserts the time; the record carries no photo and is flagged as manual.
-  const record: AttendanceRecord = {
-    id: `att_${crypto.randomUUID()}`,
-    employeeId: employee.id,
-    employeeCode: employee.employeeCode,
-    employeeName: employee.fullName,
-    workDate,
-    checkInAt: new Date(`${workDate}T${time}:00+07:00`).toISOString(),
-    photoUrl: null,
-    photoMime: "",
-    photoSize: 0,
-    source: "manual",
-  }
-
-  db.attendance.push(record)
-  saveDb(db)
-  return record
-}
-
 function handleLeavesList(db: MockDb, user: MockUser, url: URL): LeavesResponse {
   const status = url.searchParams.get("status") ?? "all"
   const page = parsePage(url.searchParams.get("page"))
@@ -978,7 +866,7 @@ function handleLeaveCreate(db: MockDb, user: MockUser, body: unknown): LeaveRequ
   const leave: LeaveRequest = {
     id: `lv_${crypto.randomUUID()}`,
     employeeId: employee.id,
-    employeeCode: employee.employeeCode,
+    employeeCode: employee.id,
     employeeName: employee.fullName,
     type,
     status: "pending",
@@ -1067,7 +955,7 @@ function handleCorrectionCreate(
   const correction: AttendanceCorrection = {
     id: `cor_${crypto.randomUUID()}`,
     employeeId: employee.id,
-    employeeCode: employee.employeeCode,
+    employeeCode: employee.id,
     employeeName: employee.fullName,
     workDate,
     time,
@@ -1348,10 +1236,6 @@ export async function handleMockRequest<T>(
   if (pathname === "/api/attendance/daily-summary" && method === "GET") {
     requireRole(user, "hr_admin")
     return handleDailySummary(db, user, url) as T
-  }
-
-  if (pathname === "/api/attendance/manual" && method === "POST") {
-    return handleManualAttendance(db, user, body) as T
   }
 
   // Leaves

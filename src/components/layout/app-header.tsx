@@ -16,7 +16,7 @@ export function AppHeader({
 }) {
   return (
     <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-background/85 px-4 backdrop-blur-md lg:px-6">
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-none">
         {showSidebarTrigger ? (
           <SidebarTrigger className="-ml-1 shrink-0" />
         ) : (

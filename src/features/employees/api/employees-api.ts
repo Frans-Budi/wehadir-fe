@@ -16,6 +16,9 @@ export const employeesApi = {
   list: (params: EmployeeListParams = {}) =>
     api.get<EmployeesResponse>(`/api/employees${toQueryString(params)}`),
 
+  get: (employeeId: string) =>
+    api.get<Employee>(`/api/employees/${employeeId}`),
+
   create: (input: EmployeeFormValues) =>
     api.post<Employee>("/api/employees", input),
 
@@ -31,4 +34,6 @@ export const employeeKeys = {
   lists: () => [...employeeKeys.all, "list"] as const,
   list: (params: EmployeeListParams) =>
     [...employeeKeys.lists(), params] as const,
+  detail: (employeeId: string) =>
+    [...employeeKeys.all, "detail", employeeId] as const,
 }

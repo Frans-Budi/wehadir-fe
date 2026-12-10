@@ -12,12 +12,19 @@ import {
   employeesApi,
   type EmployeeListParams,
 } from "../api/employees-api"
-
 export function useEmployees(params: EmployeeListParams) {
   return useQuery({
     queryKey: employeeKeys.list(params),
     queryFn: () => employeesApi.list(params),
     placeholderData: keepPreviousData,
+  })
+}
+
+export function useEmployeeDetail(employeeId: string | undefined) {
+  return useQuery({
+    queryKey: employeeKeys.detail(employeeId ?? ""),
+    queryFn: () => employeesApi.get(employeeId as string),
+    enabled: Boolean(employeeId),
   })
 }
 

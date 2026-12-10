@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import type { ComponentProps } from "react";
 import Link from "next/link";
 import type { Route } from "next";
@@ -24,6 +25,9 @@ import { cn } from "@/lib/utils";
 
 type NavIcon = ComponentProps<typeof HugeiconsIcon>["icon"];
 
+const SWIPE_MIN_DISTANCE = 64;
+const SWIPE_EDGE_ZONE = 56;
+
 export type SidebarNavItem = {
   label: string;
   href: Route;
@@ -39,7 +43,6 @@ export interface AppSidebarProps {
   footerNote: string;
 }
 
-/** Prefix-based matching; the longest matching href wins. */
 function isNavItemActive(
   item: SidebarNavItem,
   items: ReadonlyArray<SidebarNavItem>,
@@ -62,6 +65,8 @@ function SidebarNavItems({
   items: ReadonlyArray<SidebarNavItem>;
   pathname: string;
 }) {
+  const { isMobile } = useSidebar();
+
   return (
     <SidebarMenu className="gap-1">
       {items.map((item) => {
@@ -74,7 +79,8 @@ function SidebarNavItems({
               tooltip={item.label}
               isActive={isActive}
               className={cn(
-                "h-10 gap-3 rounded-xl px-3.5 text-[14px] font-medium text-sidebar-foreground/80 [&_svg]:size-5! hover:bg-sidebar-accent hover:text-sidebar-foreground",
+                "h-10 rounded-xl text-[14px] font-medium text-sidebar-foreground/80 [&_svg]:size-5! hover:bg-sidebar-accent hover:text-sidebar-foreground",
+                isMobile ? "gap-2.5 px-2.5" : "gap-3 px-3.5",
                 "group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:[&_svg]:size-4!",
                 isActive &&
                   "bg-primary/10! font-semibold! text-primary! hover:bg-primary/15! hover:text-primary!",
@@ -92,7 +98,6 @@ function SidebarNavItems({
   );
 }
 
-/** Generic sidebar shell shared by the admin and employee layouts. */
 export function AppSidebar({
   homeHref,
   brandAriaLabel,
@@ -102,13 +107,67 @@ export function AppSidebar({
   footerNote,
 }: AppSidebarProps) {
   const pathname = usePathname();
-  const { state } = useSidebar();
+  const { state, isMobile, openMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed";
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    setOpenMobile(false);
+  }, [pathname, setOpenMobile]);
+
+  useEffect(() => {
+    if (!isMobile) return;
+
+    function handleTouchStart(event: TouchEvent) {
+      const touch = event.touches[0];
+      touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+    }
+
+    function handleTouchEnd(event: TouchEvent) {
+      const start = touchStart.current;
+      touchStart.current = null;
+      if (!start) return;
+
+      const touch = event.changedTouches[0];
+      if (!touch) return;
+
+      const deltaX = touch.clientX - start.x;
+      const deltaY = touch.clientY - start.y;
+
+      if (Math.abs(deltaX) < SWIPE_MIN_DISTANCE || Math.abs(deltaX) < Math.abs(deltaY)) {
+        return;
+      }
+
+      if (openMobile && deltaX < 0) {
+        setOpenMobile(false);
+      } else if (!openMobile && deltaX > 0 && start.x <= SWIPE_EDGE_ZONE) {
+        setOpenMobile(true);
+      }
+    }
+
+    function handleTouchCancel() {
+      touchStart.current = null;
+    }
+
+    window.addEventListener("touchstart", handleTouchStart, { passive: true });
+    window.addEventListener("touchend", handleTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", handleTouchCancel, {
+      passive: true,
+    });
+    return () => {
+      window.removeEventListener("touchstart", handleTouchStart);
+      window.removeEventListener("touchend", handleTouchEnd);
+      window.removeEventListener("touchcancel", handleTouchCancel);
+    };
+  }, [isMobile, openMobile, setOpenMobile]);
 
   return (
     <Sidebar collapsible="icon" variant="sidebar">
       <SidebarHeader
-        className={cn("border-b border-sidebar-border/70", collapsed ? "p-1.5" : "px-4 pt-3 pb-3")}
+        className={cn(
+          "border-b border-sidebar-border/70",
+          collapsed ? "p-1.5" : isMobile ? "px-2.5 pt-3 pb-3" : "px-4 pt-3 pb-3",
+        )}
       >
         <Link
           href={homeHref}
@@ -122,7 +181,12 @@ export function AppSidebar({
         </Link>
       </SidebarHeader>
 
-      <SidebarContent className={cn("pt-4 pb-2", collapsed ? "px-1.5" : "px-3")}>
+      <SidebarContent
+        className={cn(
+          "pt-4 pb-2",
+          collapsed ? "px-1.5" : isMobile ? "px-2" : "px-3",
+        )}
+      >
         <SidebarGroup className="p-0">
           <SidebarGroupContent>
             <SidebarNavItems items={mainNavItems} pathname={pathname} />
@@ -142,7 +206,12 @@ export function AppSidebar({
         )}
       </SidebarContent>
 
-      <SidebarFooter className={cn("pt-2 pb-4", collapsed ? "px-2" : "px-4")}>
+      <SidebarFooter
+        className={cn(
+          "pt-2 pb-4",
+          collapsed ? "px-2" : isMobile ? "px-2.5" : "px-4",
+        )}
+      >
         {!collapsed && (
           <p className="text-[12px] font-medium tracking-[0.01em] text-sidebar-foreground/50">
             {footerNote}

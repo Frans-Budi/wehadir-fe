@@ -6,7 +6,6 @@ import type {
   AttendanceResponse,
   DailyAttendanceSummary,
 } from "@/types/models"
-import type { ManualAttendanceFormValues } from "../schemas/manual-attendance.schema"
 import type { LupaAbsenFormValues } from "../schemas/lupa-absen.schema"
 
 export interface AttendanceListParams {
@@ -66,9 +65,6 @@ export const attendanceApi = {
     api.get<DailyAttendanceSummary>(
       `/api/attendance/daily-summary${toQueryString({ date })}`,
     ),
-
-  manualInput: (input: ManualAttendanceFormValues) =>
-    api.post<AttendanceRecord>("/api/attendance/manual", input),
 }
 
 export const attendanceKeys = {
