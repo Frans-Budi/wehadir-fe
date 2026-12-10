@@ -508,7 +508,7 @@ function handleEmployeeUpdate(
   return updated
 }
 
-function handleEmployeeDeactivate(
+function handleEmployeeDelete(
   db: MockDb,
   user: MockUser,
   employeeId: string,
@@ -522,21 +522,18 @@ function handleEmployeeDeactivate(
     throw new ApiError(404, "EMPLOYEE_NOT_FOUND", "Karyawan tidak ditemukan.")
   }
 
-  const updated: Employee = {
-    ...existing,
-    status: "inactive",
-    updatedAt: new Date().toISOString(),
-  }
-
-  db.employees[index] = updated
-
-  const linkedUser = db.users.find(
-    (item) => item.employeeId === employeeId && item.companyId === user.companyId,
+  // Permanent removal: drop the linked login account and everything the
+  // employee authored so no orphan records stay behind.
+  db.employees.splice(index, 1)
+  db.users = db.users.filter(
+    (item) => !(item.employeeId === employeeId && item.companyId === user.companyId),
   )
-  if (linkedUser) linkedUser.isActive = false
+  db.attendance = db.attendance.filter((item) => item.employeeId !== employeeId)
+  db.leaves = db.leaves.filter((item) => item.employeeId !== employeeId)
+  db.corrections = db.corrections.filter((item) => item.employeeId !== employeeId)
 
   saveDb(db)
-  return updated
+  return existing
 }
 
 async function handleCheckIn(db: MockDb, user: MockUser, body: unknown): Promise<AttendanceRecord> {
@@ -796,6 +793,30 @@ function handleLeavesList(db: MockDb, user: MockUser, url: URL): LeavesResponse 
   }
 }
 
+function handleLeaveGet(
+  db: MockDb,
+  user: MockUser,
+  leaveId: string,
+): LeaveRequest {
+  // Employees can only open their own submissions; HR sees the whole company.
+  const leave =
+    user.role === "employee"
+      ? db.leaves.find(
+          (item) => item.id === leaveId && item.employeeId === user.employeeId,
+        )
+      : companyLeaves(db, user).find((item) => item.id === leaveId)
+
+  if (!leave) {
+    throw new ApiError(
+      404,
+      "LEAVE_NOT_FOUND",
+      "Pengajuan cuti tidak ditemukan.",
+    )
+  }
+
+  return leave
+}
+
 function handleLeaveCreate(db: MockDb, user: MockUser, body: unknown): LeaveRequest {
   requireRole(user, "employee")
 
@@ -956,7 +977,7 @@ function handleCorrectionCreate(
     throw new ApiError(
       409,
       "CORRECTION_ALREADY_EXISTS",
-      `Pengajuan lupa ${type === "clock_in" ? "clock in" : "clock out"} untuk tanggal tersebut masih menunggu persetujuan.`,
+      `Pengajuan lupa absen ${type === "clock_in" ? "masuk" : "keluar"} untuk tanggal tersebut masih menunggu persetujuan.`,
     )
   }
 
@@ -985,6 +1006,17 @@ function handleMyCorrections(db: MockDb, user: MockUser): { items: AttendanceCor
   const items = db.corrections
     .filter((item) => item.employeeId === user.employeeId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+
+  return { items }
+}
+
+/** The employee's own attendance history, newest work date first. */
+function handleMyAttendanceHistory(db: MockDb, user: MockUser): { items: AttendanceRecord[] } {
+  requireRole(user, "employee")
+
+  const items = db.attendance
+    .filter((item) => item.employeeId === user.employeeId)
+    .sort((a, b) => b.workDate.localeCompare(a.workDate))
 
   return { items }
 }
@@ -1211,7 +1243,7 @@ export async function handleMockRequest<T>(
     }
 
     if (method === "DELETE") {
-      return handleEmployeeDeactivate(db, user, employeeId) as T
+      return handleEmployeeDelete(db, user, employeeId) as T
     }
   }
 
@@ -1236,6 +1268,10 @@ export async function handleMockRequest<T>(
     return handleMyCorrections(db, user) as T
   }
 
+  if (pathname === "/api/attendance/history" && method === "GET") {
+    return handleMyAttendanceHistory(db, user) as T
+  }
+
   if (pathname === "/api/attendance" && method === "GET") {
     requireRole(user, "hr_admin")
     return handleAttendanceList(db, user, url) as T
@@ -1256,6 +1292,14 @@ export async function handleMockRequest<T>(
   }
 
   const leaveMatch = pathname.match(/^\/api\/leaves\/([^/]+)$/)
+  if (leaveMatch && method === "GET") {
+    return handleLeaveGet(
+      db,
+      user,
+      decodeURIComponent(leaveMatch[1] ?? ""),
+    ) as T
+  }
+
   if (leaveMatch && method === "PATCH") {
     return handleLeaveDecide(
       db,

@@ -1,31 +1,22 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useEffect, useState } from "react"
-import { Controller, useForm } from "react-hook-form"
-import { toast } from "sonner"
-import { HugeiconsIcon } from "@hugeicons/react"
-import {
-  Alert02Icon,
-  Login03Icon,
-  Logout03Icon,
-  Time04Icon,
-} from "@hugeicons/core-free-icons"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
-import {
-  Field,
-  FieldError,
-  FieldLabel,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Alert02Icon, Login03Icon, Logout03Icon, Time04Icon } from "@hugeicons/core-free-icons";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/components/ui/select";
 import {
   Sheet,
   SheetContent,
@@ -33,34 +24,32 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-} from "@/components/ui/sheet"
-import { Spinner } from "@/components/ui/spinner"
-import { Textarea } from "@/components/ui/textarea"
-import { DatePicker } from "@/components/shared/date-picker"
-import { useSubmitCorrection } from "@/features/attendance/hooks/use-attendance"
+} from "@/components/ui/sheet";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
+import { DatePicker } from "@/components/shared/date-picker";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useSubmitCorrection } from "@/features/attendance/hooks/use-attendance";
 import {
   lupaAbsenSchema,
   type LupaAbsenFormValues,
-} from "@/features/attendance/schemas/lupa-absen.schema"
-import { getErrorMessage, getErrorField } from "@/lib/api-error"
-import { getJakartaClockTime, getJakartaDateString } from "@/lib/date"
-import { cn } from "@/lib/utils"
+} from "@/features/attendance/schemas/lupa-absen.schema";
+import { getErrorMessage, getErrorField } from "@/lib/api-error";
+import { getJakartaClockTime, getJakartaDateString } from "@/lib/date";
+import { cn } from "@/lib/utils";
 
-const FORM_FIELDS = ["workDate", "time", "type", "reason"] as const
+const FORM_FIELDS = ["workDate", "time", "type", "reason"] as const;
 
-/**
- * Bottom sheet for the "Kamu lupa absen?" flow: the employee asserts the date,
- * time, and missed clock type; HR then approves or rejects the correction.
- */
 export function LupaAbsenSheet({
   open,
   onOpenChange,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
-  const submitMutation = useSubmitCorrection()
-  const [formError, setFormError] = useState<string | null>(null)
+  const isMobile = useIsMobile();
+  const submitMutation = useSubmitCorrection();
+  const [formError, setFormError] = useState<string | null>(null);
 
   const form = useForm<LupaAbsenFormValues>({
     resolver: zodResolver(lupaAbsenSchema),
@@ -70,59 +59,52 @@ export function LupaAbsenSheet({
       type: "clock_in",
       reason: "",
     },
-  })
+  });
 
   useEffect(() => {
-    if (!open) return
+    if (!open) return;
 
-    setFormError(null)
+    setFormError(null);
     form.reset({
       workDate: getJakartaDateString(),
       time: getJakartaClockTime(),
       type: "clock_in",
       reason: "",
-    })
-  }, [form, open])
+    });
+  }, [form, open]);
 
-  const isPending = submitMutation.isPending
+  const isPending = submitMutation.isPending;
 
   async function onSubmit(values: LupaAbsenFormValues) {
-    setFormError(null)
+    setFormError(null);
 
     try {
-      await submitMutation.mutateAsync(values)
-      toast.success(
-        "Pengajuan lupa absen terkirim. Menunggu persetujuan HR.",
-      )
-      onOpenChange(false)
+      await submitMutation.mutateAsync(values);
+      toast.success("Pengajuan lupa absen terkirim. Menunggu persetujuan HR.");
+      onOpenChange(false);
     } catch (error) {
-      const field = getErrorField(error)
-      const message = getErrorMessage(error)
+      const field = getErrorField(error);
+      const message = getErrorMessage(error);
 
-      if (
-        field &&
-        FORM_FIELDS.includes(field as (typeof FORM_FIELDS)[number])
-      ) {
-        form.setError(field as keyof LupaAbsenFormValues, { message })
-        return
+      if (field && FORM_FIELDS.includes(field as (typeof FORM_FIELDS)[number])) {
+        form.setError(field as keyof LupaAbsenFormValues, { message });
+        return;
       }
 
-      setFormError(message)
-      toast.error(message)
+      setFormError(message);
+      toast.error(message);
     }
   }
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        side="bottom"
-        className="mx-auto max-h-[92svh] max-w-lg gap-0 rounded-t-3xl border-t px-0"
+        side={isMobile ? "bottom" : "right"}
+        className={
+          isMobile ? "mx-auto max-h-[92svh] max-w-lg gap-0 rounded-t-3xl border-t px-0" : "gap-0"
+        }
       >
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          noValidate
-          className="flex min-h-0 flex-col"
-        >
+        <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex min-h-0 flex-col">
           <SheetHeader className="pb-4 pr-14">
             <SheetTitle className="flex items-center gap-2">
               <span className="flex size-8 items-center justify-center rounded-xl bg-warning/15 text-warning-foreground dark:text-warning">
@@ -131,8 +113,8 @@ export function LupaAbsenSheet({
               Ajukan Lupa Absen
             </SheetTitle>
             <SheetDescription>
-              Ajukan koreksi untuk hari di mana kamu lupa clock in atau clock
-              out. Pengajuan akan ditinjau oleh HR.
+              Ajukan koreksi untuk hari di mana kamu lupa absen masuk atau keluar. Pengajuan akan
+              ditinjau oleh HR.
             </SheetDescription>
           </SheetHeader>
 
@@ -158,8 +140,7 @@ export function LupaAbsenSheet({
                       disabled={isPending}
                       className={cn(
                         "w-full",
-                        form.formState.errors.workDate &&
-                          "border-destructive ring-destructive/20",
+                        form.formState.errors.workDate && "border-destructive ring-destructive/20",
                       )}
                     />
                   )}
@@ -187,11 +168,7 @@ export function LupaAbsenSheet({
                 control={form.control}
                 name="type"
                 render={({ field }) => (
-                  <Select
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    disabled={isPending}
-                  >
+                  <Select value={field.value} onValueChange={field.onChange} disabled={isPending}>
                     <SelectTrigger
                       id="correctionType"
                       className="w-full"
@@ -202,22 +179,14 @@ export function LupaAbsenSheet({
                     <SelectContent>
                       <SelectItem value="clock_in">
                         <span className="flex items-center gap-2">
-                          <HugeiconsIcon
-                            icon={Login03Icon}
-                            size={16}
-                            strokeWidth={1.8}
-                          />
-                          Clock In — jam masuk
+                          <HugeiconsIcon icon={Login03Icon} size={16} strokeWidth={1.8} />
+                          Masuk — jam masuk
                         </span>
                       </SelectItem>
                       <SelectItem value="clock_out">
                         <span className="flex items-center gap-2">
-                          <HugeiconsIcon
-                            icon={Logout03Icon}
-                            size={16}
-                            strokeWidth={1.8}
-                          />
-                          Clock Out — jam pulang
+                          <HugeiconsIcon icon={Logout03Icon} size={16} strokeWidth={1.8} />
+                          Keluar — jam pulang
                         </span>
                       </SelectItem>
                     </SelectContent>
@@ -231,7 +200,7 @@ export function LupaAbsenSheet({
               <FieldLabel htmlFor="correctionReason">Alasan</FieldLabel>
               <Textarea
                 id="correctionReason"
-                placeholder="Contoh: Langsung meeting dengan klien di luar kota sehingga lupa clock in dari ponsel."
+                placeholder="Contoh: Langsung meeting dengan klien di luar kota sehingga lupa absen masuk dari ponsel."
                 rows={3}
                 disabled={isPending}
                 aria-invalid={Boolean(form.formState.errors.reason)}
@@ -241,8 +210,8 @@ export function LupaAbsenSheet({
             </Field>
 
             <p className="rounded-xl bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">
-              Waktu yang kamu tulis hanya pengajuan koreksi. Keputusan akhir
-              tetap ditentukan HR berdasarkan catatan server.
+              Waktu yang kamu tulis hanya pengajuan koreksi. Keputusan akhir tetap ditentukan HR
+              berdasarkan catatan server.
             </p>
           </div>
 
@@ -251,11 +220,12 @@ export function LupaAbsenSheet({
               type="button"
               variant="outline"
               disabled={isPending}
+              size="lg"
               onClick={() => onOpenChange(false)}
             >
               Batal
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" disabled={isPending} size="lg">
               {isPending && <Spinner className="size-4" />}
               Ajukan
             </Button>
@@ -263,5 +233,5 @@ export function LupaAbsenSheet({
         </form>
       </SheetContent>
     </Sheet>
-  )
+  );
 }

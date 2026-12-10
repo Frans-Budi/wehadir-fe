@@ -37,9 +37,10 @@
 ├── (index)               Redirect alias → /admin/dashboard
 ├── /dashboard            Dashboard: daily rollup + recent activity
 ├── /employees            HR employee list (+ detail /[id] with edit form)
-├── /attendance           HR daily attendance + manual input
+├── /attendance           HR daily attendance (clock-in/out)
 ├── /attendance/[id]      HR attendance detail (read-only)
 ├── /leaves               HR leave & permit list with status tabs
+├── /leaves/[id]          HR leave detail + approve/reject
 ├── /settings             Company settings (name + address)
 └── /profile              Account profile (name; email read-only)
 
@@ -113,7 +114,8 @@ src/
 │   │   │   └── _components/
 │   │   ├── leaves/
 │   │   │   ├── page.tsx
-│   │   │   └── _components/      list, cards, detail + approve/reject dialog
+│   │   │   ├── [leaveId]/page.tsx
+│   │   │   └── _components/      list, cards, detail + approve/reject
 │   │   ├── settings/
 │   │   │   ├── page.tsx
 │   │   │   └── _components/      company settings form
@@ -175,9 +177,9 @@ Client Component (app/**/_components)
 
 - `src/app/layout.tsx` is a Server Component. It reads the non-sensitive auth snapshot cookie and renders client providers from `providers/` and `features/auth/auth-provider.tsx`.
 - `ThemeProvider` uses `next-themes` with `attribute="class"`, so the `.dark` class is applied before paint.
-- `useSearchParams` is used by login, attendance list, attendance detail, and `/403`. Each page wraps its content in `<Suspense>` so the hook has a stable fallback while URL parameters resolve.
+- `useSearchParams` is used by login, attendance list, attendance detail, leave list, leave detail, and `/403`. Each page wraps its content in `<Suspense>` so the hook has a stable fallback while URL parameters resolve.
 - All navigation uses `next/link`, `useRouter`, `usePathname`, or `useParams` from `next/navigation`.
-- `typedRoutes` is enabled in `next.config.ts`, so route literals are validated by TypeScript. App-specific helpers stay close to their feature: role/home redirects in `features/auth/lib/redirects.ts`, attendance detail URLs in `features/attendance/lib/detail-href.ts`, and prefix validation in `lib/path.ts`.
+- `typedRoutes` is enabled in `next.config.ts`, so route literals are validated by TypeScript. App-specific helpers stay close to their feature: role/home redirects in `features/auth/lib/redirects.ts`, attendance detail URLs in `features/attendance/lib/detail-href.ts`, leave detail URLs in `features/leaves/lib/detail-href.ts`, and prefix validation in `lib/path.ts`.
 - Registration is a two-step flow without router state: the challenge and non-secret draft are stored in `sessionStorage` and cleared after verification.
 
 ### Query keys
@@ -189,6 +191,8 @@ Client Component (app/**/_components)
 | Attendance list | `['attendance', 'list', params]` |
 | Attendance today | `['attendance', 'me', date]` |
 | Attendance detail | `['attendance', 'detail', id]` |
+| Leaves list | `['leaves', 'list', params]` |
+| Leave detail | `['leaves', 'detail', id]` |
 
 Mutations invalidate the narrowest useful key. Check-in also writes the created record into the today cache for an immediate receipt state.
 
@@ -283,6 +287,6 @@ Manual acceptance path:
 0. Open `/register`; complete the company form and submit. Confirm the URL changes to `/register/otp`, the shadcn OTP slots appear, and refreshing the OTP page keeps the flow (sessionStorage). Use the demo code shown in mock mode to verify, and confirm the dashboard opens with an empty employee list. Test resend, a wrong OTP, direct `/register/otp` access (redirects), and “Ubah data” (returns to the prefilled form).
 1. Login as `budi@absensi.test`; submit a JPG/PNG; confirm receipt and WIB timestamp; retry the same day and confirm `409`.
 2. Login as `hr@absensi.test`; create an employee; submit a duplicate code and confirm the field error; edit and deactivate.
-3. Open attendance; filter by date and name; open detail; use back and confirm filters remain through `?from=`.
+3. Open attendance; filter by date; open detail; use back and confirm the selected date remains through `?from=`. Repeat from `/admin/leaves`: open a request, return, and confirm the status tab and page stay.
 4. Open `/admin/employees` as an employee and confirm `/403`.
 5. Run the employee and HR lists at 390 px and confirm cards, not tables.

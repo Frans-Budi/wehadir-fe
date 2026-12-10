@@ -51,13 +51,16 @@ export function useUpdateEmployee(employeeId: string) {
   })
 }
 
-export function useDeactivateEmployee() {
+export function useDeleteEmployee() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (employeeId: string) => employeesApi.deactivate(employeeId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: employeeKeys.all })
+    mutationFn: (employeeId: string) => employeesApi.remove(employeeId),
+    onSuccess: (_employee, employeeId) => {
+      // The detail screen navigates away; leave its cache alone so it does not
+      // refetch a record that no longer exists and flash a 404.
+      queryClient.removeQueries({ queryKey: employeeKeys.detail(employeeId) })
+      void queryClient.invalidateQueries({ queryKey: employeeKeys.lists() })
     },
   })
 }

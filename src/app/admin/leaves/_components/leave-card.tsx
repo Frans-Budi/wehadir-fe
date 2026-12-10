@@ -1,21 +1,16 @@
 "use client";
 
-import { HugeiconsIcon } from "@hugeicons/react"
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
-import { Button } from "@/components/ui/button"
-import { LeaveStatusBadge } from "@/components/shared/badges"
-import { getLeaveDurationLabel, getLeaveTypeLabel } from "@/features/leaves/lib/labels"
-import { formatWorkDateShort } from "@/lib/date"
-import { cn, getInitials } from "@/lib/utils"
-import type { LeaveRequest } from "@/types/models"
+import Link from "next/link";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { LeaveStatusBadge } from "@/components/shared/badges";
+import { getLeaveDetailHref } from "@/features/leaves/lib/detail-href";
+import { getLeaveDurationLabel, getLeaveTypeLabel } from "@/features/leaves/lib/labels";
+import { formatWorkDateShort } from "@/lib/date";
+import { cn, getInitials } from "@/lib/utils";
+import type { LeaveRequest } from "@/types/models";
 
-export function LeaveCard({
-  leave,
-  onDetail,
-}: {
-  leave: LeaveRequest
-  onDetail: () => void
-}) {
+export function LeaveCard({ leave, from }: { leave: LeaveRequest; from: string }) {
   return (
     <div className="flex flex-col gap-3 rounded-[min(var(--radius-4xl),24px)] bg-card p-4 text-sm shadow-sm ring-1 ring-foreground/5 sm:flex-row sm:items-start sm:gap-4 sm:p-5">
       <span
@@ -50,19 +45,19 @@ export function LeaveCard({
         <p className="mt-1.5 text-sm text-muted-foreground">{leave.reason}</p>
       </div>
 
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={onDetail}
-        className="shrink-0 self-start text-primary hover:bg-primary/5 hover:text-primary sm:self-center"
+      <Link
+        href={getLeaveDetailHref(leave.id, from)}
+        className="shrink-0 self-start text-sm font-medium text-primary hover:underline sm:self-center"
       >
         Detail
         <HugeiconsIcon
           icon={ArrowRight01Icon}
+          size={14}
           strokeWidth={1.8}
-          data-icon="inline-end"
+          className="ml-0.5 inline-block align-[-2px]"
+          aria-hidden="true"
         />
-      </Button>
+      </Link>
     </div>
-  )
+  );
 }

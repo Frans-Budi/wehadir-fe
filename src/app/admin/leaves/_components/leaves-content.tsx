@@ -1,7 +1,7 @@
 "use client";
 
 import type { Route } from "next";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -18,9 +18,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useLeaves } from "@/features/leaves/hooks/use-leaves";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
-import type { LeaveRequest, LeaveStatus } from "@/types/models";
+import type { LeaveStatus } from "@/types/models";
 import { LeaveCard } from "./leave-card";
-import { LeaveDetailDialog } from "./leave-detail-dialog";
 
 const STATUS_TABS = [
   { value: "pending", label: "Menunggu" },
@@ -28,15 +27,16 @@ const STATUS_TABS = [
   { value: "rejected", label: "Ditolak" },
   { value: "all", label: "Semua" },
 ] as const satisfies ReadonlyArray<{
-  value: LeaveStatus | "all"
-  label: string
-}>
+  value: LeaveStatus | "all";
+  label: string;
+}>;
 
+/** Menunggu is the default view, encoded by the absence of `?status=`. */
 function parseStatus(value: string | null): LeaveStatus | "all" {
-  if (value === "pending" || value === "approved" || value === "rejected") {
-    return value
+  if (value === "approved" || value === "rejected" || value === "all") {
+    return value;
   }
-  return "all"
+  return "pending";
 }
 
 export function LeavesContent() {
@@ -47,7 +47,7 @@ export function LeavesContent() {
   const status = parseStatus(searchParams.get("status"));
   const pageParam = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
 
-  const [detailLeave, setDetailLeave] = useState<LeaveRequest | null>(null);
+  const from = searchParams.toString() ? `${pathname}?${searchParams.toString()}` : pathname;
 
   const replaceParams = useCallback(
     (mutate: (params: URLSearchParams) => void) => {
@@ -66,7 +66,7 @@ export function LeavesContent() {
 
   function selectStatus(next: LeaveStatus | "all") {
     replaceParams((params) => {
-      if (next === "all") params.delete("status");
+      if (next === "pending") params.delete("status");
       else params.set("status", next);
       params.delete("page");
     });
@@ -89,10 +89,7 @@ export function LeavesContent() {
         description={`${summary?.pending ?? 0} menunggu persetujuan`}
       />
 
-      <div
-        className="flex flex-wrap items-center gap-2"
-        aria-label="Filter status cuti"
-      >
+      <div className="flex flex-wrap items-center gap-2" aria-label="Filter status cuti">
         {STATUS_TABS.map((tab) => {
           const count =
             tab.value === "pending"
@@ -134,7 +131,7 @@ export function LeavesContent() {
       {query.isPending && !query.data ? (
         <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton key={index} className="h-[116px] rounded-2xl" />
+            <Skeleton key={index} className="h-29 rounded-2xl" />
           ))}
         </div>
       ) : query.isError ? (
@@ -147,9 +144,7 @@ export function LeavesContent() {
         <EmptyState
           icon={isFiltered ? FilterIcon : CalendarOffIcon}
           title={
-            isFiltered
-              ? "Tidak ada pengajuan pada filter ini"
-              : "Belum ada pengajuan cuti & izin"
+            isFiltered ? "Tidak ada pengajuan pada filter ini" : "Belum ada pengajuan cuti & izin"
           }
           description={
             isFiltered
@@ -161,11 +156,7 @@ export function LeavesContent() {
         <>
           <div className="space-y-3">
             {query.data.items.map((leave) => (
-              <LeaveCard
-                key={leave.id}
-                leave={leave}
-                onDetail={() => setDetailLeave(leave)}
-              />
+              <LeaveCard key={leave.id} leave={leave} from={from} />
             ))}
           </div>
 
@@ -177,11 +168,7 @@ export function LeavesContent() {
                 disabled={pageParam <= 1}
                 onClick={() => goToPage(pageParam - 2)}
               >
-                <HugeiconsIcon
-                  icon={ArrowLeft01Icon}
-                  strokeWidth={1.8}
-                  data-icon="inline-start"
-                />
+                <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={1.8} data-icon="inline-start" />
                 Sebelumnya
               </Button>
               <span className="text-xs text-muted-foreground">
@@ -194,24 +181,12 @@ export function LeavesContent() {
                 onClick={() => goToPage(pageParam)}
               >
                 Berikutnya
-                <HugeiconsIcon
-                  icon={ArrowRight01Icon}
-                  strokeWidth={1.8}
-                  data-icon="inline-end"
-                />
+                <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={1.8} data-icon="inline-end" />
               </Button>
             </div>
           )}
         </>
       )}
-
-      <LeaveDetailDialog
-        leave={detailLeave}
-        open={Boolean(detailLeave)}
-        onOpenChange={(open) => {
-          if (!open) setDetailLeave(null)
-        }}
-      />
     </div>
   );
 }

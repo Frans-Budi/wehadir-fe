@@ -1,18 +1,14 @@
 "use client";
 
 import { useState } from "react"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { Clock01Icon } from "@hugeicons/core-free-icons"
-import { Badge } from "@/components/ui/badge"
-import { PageHeader } from "@/components/shared/page-header"
 import { ErrorState } from "@/components/shared/error-state"
+import { PageHeader } from "@/components/shared/page-header"
 import { useAuth } from "@/features/auth/hooks/use-auth"
 import { useTodayAttendance } from "@/features/attendance/hooks/use-attendance"
 import { getErrorMessage } from "@/lib/api-error"
 import { getJakartaDateString } from "@/lib/date"
-import { AttendanceReceipt } from "./attendance-receipt"
+import { AttendanceHistory } from "./attendance-history"
 import { ClockSheet, type ClockSheetType } from "./clock-sheet"
-import { CorrectionList } from "./correction-list"
 import { LupaAbsenSheet } from "./lupa-absen-sheet"
 import { TodayClockCard } from "./today-clock-card"
 
@@ -31,42 +27,34 @@ export function AbsensiContent() {
     <div className="space-y-6">
       <PageHeader
         title="Absensi"
-        description="Catat jam masuk dan jam pulang dengan bukti foto. Waktu dicatat server dalam zona Asia/Jakarta (WIB)."
-        actions={
-          user?.employeeCode ? (
-            <Badge variant="outline" className="gap-1.5 bg-card">
-              <HugeiconsIcon icon={Clock01Icon} size={14} strokeWidth={1.8} />
-              {user.employeeCode}
-            </Badge>
-          ) : undefined
-        }
+        description={`Catat jam masuk dan jam pulang dengan bukti foto, ${user?.name.split(" ")[0] ?? "kawan"}. Waktu dicatat server dalam zona Asia/Jakarta (WIB).`}
       />
 
-      {todayQuery.isError ? (
-        <ErrorState
-          title="Status absensi tidak dapat dimuat"
-          description={getErrorMessage(todayQuery.error)}
-          onRetry={() => void todayQuery.refetch()}
-        />
-      ) : (
-        <TodayClockCard
-          record={record}
-          isPending={todayQuery.isPending}
-          onClockIn={() => {
-            setClockSheetType("clock_in")
-            setClockSheetOpen(true)
-          }}
-          onClockOut={() => {
-            setClockSheetType("clock_out")
-            setClockSheetOpen(true)
-          }}
-          onLupaAbsen={() => setLupaAbsenOpen(true)}
-        />
-      )}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
+        {todayQuery.isError ? (
+          <ErrorState
+            title="Status absensi tidak dapat dimuat"
+            description={getErrorMessage(todayQuery.error)}
+            onRetry={() => void todayQuery.refetch()}
+          />
+        ) : (
+          <TodayClockCard
+            record={record}
+            isPending={todayQuery.isPending}
+            onClockIn={() => {
+              setClockSheetType("clock_in")
+              setClockSheetOpen(true)
+            }}
+            onClockOut={() => {
+              setClockSheetType("clock_out")
+              setClockSheetOpen(true)
+            }}
+            onLupaAbsen={() => setLupaAbsenOpen(true)}
+          />
+        )}
 
-      {record && <AttendanceReceipt record={record} />}
-
-      <CorrectionList />
+        <AttendanceHistory />
+      </div>
 
       <ClockSheet
         type={clockSheetType}

@@ -25,7 +25,6 @@ import type { Employee, EmployeeStatus } from "@/types/models";
 import { useEmployees } from "@/features/employees/hooks/use-employees";
 import { createEmployeeColumns } from "./employee-columns";
 import { EmployeeFormSheet } from "./employee-form-sheet";
-import { DeactivateEmployeeDialog } from "./deactivate-employee-dialog";
 import { EmployeeMobileCard } from "./employee-mobile-card";
 
 type StatusFilter = EmployeeStatus | "all";
@@ -39,7 +38,6 @@ export function EmployeesContent() {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [page, setPage] = useState(1);
   const [formOpen, setFormOpen] = useState(false);
-  const [deactivatingEmployee, setDeactivatingEmployee] = useState<Employee | null>(null);
 
   const query = useEmployees({
     query: debouncedSearch || undefined,
@@ -172,13 +170,6 @@ export function EmployeesContent() {
       )}
 
       <EmployeeFormSheet open={formOpen} onOpenChange={setFormOpen} />
-      <DeactivateEmployeeDialog
-        employee={deactivatingEmployee}
-        open={Boolean(deactivatingEmployee)}
-        onOpenChange={(open) => {
-          if (!open) setDeactivatingEmployee(null);
-        }}
-      />
     </div>
   );
 }

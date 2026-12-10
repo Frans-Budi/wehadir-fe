@@ -28,15 +28,16 @@ const STATUS_TABS = [
   { value: "rejected", label: "Ditolak" },
   { value: "all", label: "Semua" },
 ] as const satisfies ReadonlyArray<{
-  value: LeaveStatus | "all"
-  label: string
-}>
+  value: LeaveStatus | "all";
+  label: string;
+}>;
 
+/** Menunggu is the default view, encoded by the absence of `?status=`. */
 function parseStatus(value: string | null): LeaveStatus | "all" {
-  if (value === "pending" || value === "approved" || value === "rejected") {
-    return value
+  if (value === "approved" || value === "rejected" || value === "all") {
+    return value;
   }
-  return "all"
+  return "pending";
 }
 
 export function LeavesContent() {
@@ -66,7 +67,7 @@ export function LeavesContent() {
 
   function selectStatus(next: LeaveStatus | "all") {
     replaceParams((params) => {
-      if (next === "all") params.delete("status");
+      if (next === "pending") params.delete("status");
       else params.set("status", next);
       params.delete("page");
     });
@@ -83,26 +84,19 @@ export function LeavesContent() {
   const isFiltered = status !== "all";
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-3xl space-y-6">
       <PageHeader
         title="Cuti & Izin"
         description="Ajukan cuti, izin, atau sakit, lalu pantau status persetujuannya di sini."
         actions={
           <Button onClick={() => setRequestSheetOpen(true)}>
-            <HugeiconsIcon
-              icon={CalendarOffIcon}
-              strokeWidth={1.8}
-              data-icon="inline-start"
-            />
+            <HugeiconsIcon icon={CalendarOffIcon} strokeWidth={1.8} data-icon="inline-start" />
             Ajukan Cuti & Izin
           </Button>
         }
       />
 
-      <div
-        className="flex flex-wrap items-center gap-2"
-        aria-label="Filter status pengajuan"
-      >
+      <div className="flex flex-wrap items-center gap-2" aria-label="Filter status pengajuan">
         {STATUS_TABS.map((tab) => {
           const count =
             tab.value === "pending"
@@ -157,9 +151,7 @@ export function LeavesContent() {
         <EmptyState
           icon={isFiltered ? FilterIcon : CalendarOffIcon}
           title={
-            isFiltered
-              ? "Tidak ada pengajuan pada filter ini"
-              : "Belum ada pengajuan cuti & izin"
+            isFiltered ? "Tidak ada pengajuan pada filter ini" : "Belum ada pengajuan cuti & izin"
           }
           description={
             isFiltered
@@ -183,11 +175,7 @@ export function LeavesContent() {
                 disabled={pageParam <= 1}
                 onClick={() => goToPage(pageParam - 2)}
               >
-                <HugeiconsIcon
-                  icon={ArrowLeft01Icon}
-                  strokeWidth={1.8}
-                  data-icon="inline-start"
-                />
+                <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={1.8} data-icon="inline-start" />
                 Sebelumnya
               </Button>
               <span className="text-xs text-muted-foreground">
@@ -200,21 +188,14 @@ export function LeavesContent() {
                 onClick={() => goToPage(pageParam)}
               >
                 Berikutnya
-                <HugeiconsIcon
-                  icon={ArrowRight01Icon}
-                  strokeWidth={1.8}
-                  data-icon="inline-end"
-                />
+                <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={1.8} data-icon="inline-end" />
               </Button>
             </div>
           )}
         </>
       )}
 
-      <LeaveRequestSheet
-        open={requestSheetOpen}
-        onOpenChange={setRequestSheetOpen}
-      />
+      <LeaveRequestSheet open={requestSheetOpen} onOpenChange={setRequestSheetOpen} />
     </div>
   );
 }

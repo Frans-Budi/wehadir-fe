@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { ClockPhotoInput } from "./clock-photo-input";
 import {
   useCheckIn,
@@ -35,10 +36,6 @@ import { getErrorMessage, isApiError } from "@/lib/api-error";
 
 export type ClockSheetType = "clock_in" | "clock_out";
 
-/**
- * Bottom sheet holding the photo + keterangan form for both clock actions.
- * The clock type only changes the copy; the server decides the recorded time.
- */
 export function ClockSheet({
   type,
   open,
@@ -48,6 +45,7 @@ export function ClockSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const isMobile = useIsMobile();
   const checkInMutation = useCheckIn();
   const checkOutMutation = useCheckOut();
   const todayQuery = useTodayAttendance();
@@ -105,8 +103,10 @@ export function ClockSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        side="bottom"
-        className="mx-auto max-h-[92svh] max-w-lg gap-0 rounded-t-3xl border-t px-0"
+        side={isMobile ? "bottom" : "right"}
+        className={
+          isMobile ? "mx-auto max-h-[92svh] max-w-lg gap-0 rounded-t-3xl border-t px-0" : "gap-0"
+        }
       >
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex min-h-0 flex-col">
           <SheetHeader className="pb-4 pr-14">

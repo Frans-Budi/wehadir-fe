@@ -8,14 +8,8 @@ import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Alert02Icon,
-  ArrowLeft01Icon,
-  File01Icon,
-  UserRemove01Icon,
-} from "@hugeicons/core-free-icons";
+import { Alert02Icon, ArrowLeft01Icon, Delete02Icon, File01Icon } from "@hugeicons/core-free-icons";
 import { PageHeader } from "@/components/shared/page-header";
-import { EmployeeStatusBadge } from "@/components/shared/badges";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -39,8 +33,8 @@ import {
 } from "@/features/employees/schemas/employee.schema";
 import { isWithinPath } from "@/lib/path";
 import { isApiError, getErrorMessage, getErrorField } from "@/lib/api-error";
-import { cn, getInitials } from "@/lib/utils";
-import { DeactivateEmployeeDialog } from "../../_components/deactivate-employee-dialog";
+import { cn } from "@/lib/utils";
+import { DeleteEmployeeDialog } from "./delete-employee-dialog";
 
 const FORM_FIELDS = ["fullName", "email", "status"] as const;
 
@@ -59,7 +53,7 @@ export function EmployeeDetailContent() {
 
   const updateMutation = useUpdateEmployee(employeeId ?? "");
   const [formError, setFormError] = useState<string | null>(null);
-  const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const form = useForm<EmployeeFormValues>({
     resolver: zodResolver(employeeSchema),
@@ -110,7 +104,7 @@ export function EmployeeDetailContent() {
 
       {query.isPending ? (
         <div className="space-y-6">
-          <Skeleton className="h-32 w-full rounded-2xl" />
+          <Skeleton className="h-16 w-64 rounded-xl" />
           <Skeleton className="h-72 w-full rounded-2xl" />
         </div>
       ) : query.isError ? (
@@ -135,34 +129,19 @@ export function EmployeeDetailContent() {
       ) : (
         employee && (
           <>
-            <div className="flex flex-col gap-4 rounded-[min(var(--radius-4xl),24px)] bg-card p-5 text-sm shadow-sm ring-1 ring-foreground/5 sm:flex-row sm:items-center sm:gap-5 sm:p-6">
-              <span
-                className="flex size-14 shrink-0 items-center justify-center rounded-2xl text-lg font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] bg-[linear-gradient(145deg,#19335a_0%,#0e6b50_100%)]"
-                aria-hidden="true"
-              >
-                {getInitials(employee.fullName)}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-lg font-semibold">{employee.fullName}</p>
-                  <EmployeeStatusBadge status={employee.status} />
-                </div>
-                <p className="truncate text-sm text-muted-foreground">{employee.email}</p>
-              </div>
-              <Button
-                variant="outline"
-                disabled={employee.status === "inactive"}
-                onClick={() => setDeactivateOpen(true)}
-                className="shrink-0 border-destructive/30 text-destructive hover:bg-destructive/5 hover:text-destructive"
-              >
-                <HugeiconsIcon icon={UserRemove01Icon} strokeWidth={1.8} data-icon="inline-start" />
-                Nonaktifkan
-              </Button>
-            </div>
-
             <PageHeader
               title="Data Karyawan"
               description="Perbarui data master. Perubahan langsung berlaku pada akun karyawan."
+              actions={
+                <Button
+                  variant="outline"
+                  onClick={() => setDeleteOpen(true)}
+                  className="border-destructive/30 text-destructive hover:bg-destructive/5 hover:text-destructive"
+                >
+                  <HugeiconsIcon icon={Delete02Icon} strokeWidth={1.8} data-icon="inline-start" />
+                  Hapus karyawan
+                </Button>
+              }
             />
 
             <Card className="w-full gap-0 p-5 shadow-sm sm:p-6 lg:max-w-[65%]">
@@ -255,10 +234,11 @@ export function EmployeeDetailContent() {
               </form>
             </Card>
 
-            <DeactivateEmployeeDialog
+            <DeleteEmployeeDialog
               employee={employee}
-              open={deactivateOpen}
-              onOpenChange={setDeactivateOpen}
+              open={deleteOpen}
+              onOpenChange={setDeleteOpen}
+              redirectTo={from}
             />
           </>
         )

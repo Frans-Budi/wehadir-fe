@@ -23,6 +23,14 @@ export function useLeaves(params: LeaveListParams) {
   })
 }
 
+export function useLeaveDetail(leaveId: string | undefined) {
+  return useQuery({
+    queryKey: leavesKeys.detail(leaveId ?? ""),
+    queryFn: () => leavesApi.get(leaveId as string),
+    enabled: Boolean(leaveId),
+  })
+}
+
 export function useCreateLeave() {
   const queryClient = useQueryClient()
 

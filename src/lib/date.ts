@@ -41,6 +41,42 @@ export function formatWorkDateShort(workDate: string): string {
   }).format(parseWorkDate(workDate));
 }
 
+/**
+ * Compact inclusive range label for card rows, e.g. "13–15 Des 2026",
+ * "28 Jan – 2 Feb 2026", or a single short date when start equals end.
+ */
+export function formatWorkDateRangeLabel(
+  startDate: string,
+  endDate: string,
+): string {
+  if (startDate === endDate) return formatWorkDateShort(startDate);
+
+  const parts = (date: string) =>
+    new Intl.DateTimeFormat("id-ID", {
+      timeZone: JAKARTA_TIME_ZONE,
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    })
+      .formatToParts(parseWorkDate(date))
+      .reduce<Record<string, string>>((acc, part) => {
+        if (part.type !== "literal") acc[part.type] = part.value;
+        return acc;
+      }, {});
+
+  const a = parts(startDate);
+  const b = parts(endDate);
+
+  if (a.year === b.year) {
+    if (a.month === b.month) {
+      return `${a.day}–${b.day} ${b.month} ${b.year}`;
+    }
+    return `${a.day} ${a.month} – ${b.day} ${b.month} ${b.year}`;
+  }
+
+  return `${a.day} ${a.month} ${a.year} – ${b.day} ${b.month} ${b.year}`;
+}
+
 export function formatJakartaTime(isoDate: string): string {
   return new Intl.DateTimeFormat("en-GB", {
     timeZone: JAKARTA_TIME_ZONE,

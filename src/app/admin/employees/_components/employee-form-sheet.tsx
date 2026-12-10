@@ -165,11 +165,11 @@ export function EmployeeFormSheet({
 
           <SheetFooter className="mt-0 flex-row justify-end gap-2 border-t px-6 py-4">
             <SheetClose asChild>
-              <Button type="button" variant="outline" disabled={isPending}>
+              <Button type="button" variant="outline" disabled={isPending} size="lg">
                 Batal
               </Button>
             </SheetClose>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" disabled={isPending} size="lg">
               {isPending && <Spinner className="size-4" />}
               Tambah karyawan
             </Button>
