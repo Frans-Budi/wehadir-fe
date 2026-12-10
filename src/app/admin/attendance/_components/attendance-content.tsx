@@ -7,12 +7,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Add01Icon,
   CalendarCheckIcon,
-  CalendarOffIcon,
-  CheckmarkCircle02Icon,
-  Clock01Icon,
   RefreshIcon,
   SearchIcon,
-  UserMinusIcon,
 } from "@hugeicons/core-free-icons";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
@@ -155,13 +151,13 @@ export function AttendanceContent() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
         {summaryQuery.isPending && !summary ? (
           Array.from({ length: 4 }).map((_, index) => (
-            <Skeleton key={index} className="h-[132px] rounded-2xl" />
+            <Skeleton key={index} className="h-24 rounded-2xl" />
           ))
         ) : summaryQuery.isError ? (
-          <p className="text-sm text-muted-foreground sm:col-span-2 xl:col-span-4">
+          <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-4">
             Ringkasan harian tidak dapat dimuat:{" "}
             {getErrorMessage(summaryQuery.error)}
           </p>
@@ -171,36 +167,38 @@ export function AttendanceContent() {
               <StatCard
                 label="Hadir"
                 value={summary.present}
-                hint="Check-in tepat waktu"
-                icon={CheckmarkCircle02Icon}
                 tone="success"
+                compact
               />
               <StatCard
                 label="Terlambat"
                 value={summary.late}
-                hint={`Check-in setelah ${WORKDAY_START_LABEL}`}
-                icon={Clock01Icon}
                 tone="warning"
+                compact
               />
               <StatCard
                 label="Belum Hadir"
                 value={summary.notCheckedIn}
-                hint="Belum ada catatan masuk"
-                icon={UserMinusIcon}
                 tone="muted"
+                compact
               />
               <StatCard
                 label="Perlu Approval"
                 value={summary.pendingLeave}
-                hint="Cuti/izin menunggu keputusan"
-                icon={CalendarOffIcon}
                 tone="primary"
                 href="/admin/leaves"
+                compact
               />
             </>
           )
         )}
       </div>
+
+      {summary && (
+        <p className="text-xs text-muted-foreground">
+          Terlambat dihitung dari check-in setelah {WORKDAY_START_LABEL} (Asia/Jakarta).
+        </p>
+      )}
 
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
         <SearchInput

@@ -88,7 +88,7 @@ export function ProfileContent() {
         description="Data akun pemilik perusahaan."
       />
 
-      <Card className="gap-0 p-5 shadow-sm sm:p-6">
+      <Card className="w-full gap-0 p-5 shadow-sm sm:p-6 lg:max-w-[65%]">
         <form
           onSubmit={form.handleSubmit(onSubmit)}
           noValidate

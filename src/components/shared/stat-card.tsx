@@ -26,47 +26,61 @@ export function StatCard({
   icon,
   tone = "primary",
   href,
+  compact = false,
   className,
 }: {
   label: string
   value: string | number
   hint?: string
-  icon: IconSvgElement
+  /** Optional; omitted in compact mode. */
+  icon?: IconSvgElement
   tone?: keyof typeof toneClasses
   /** Makes the whole card a link and shows a chevron, like the dashboard cards. */
   href?: Route
+  /** Bare number + label without the icon tile. */
+  compact?: boolean
   className?: string
 }) {
   const body = (
     <>
-      <div className="flex items-start justify-between gap-3">
-        <div
-          className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-xl",
-            toneClasses[tone],
+      {!compact && icon && (
+        <div className="flex items-start justify-between gap-3">
+          <div
+            className={cn(
+              "flex size-10 shrink-0 items-center justify-center rounded-xl",
+              toneClasses[tone],
+            )}
+          >
+            <HugeiconsIcon icon={icon} size={19} strokeWidth={1.8} />
+          </div>
+          {href && (
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              size={16}
+              strokeWidth={2}
+              className="mt-1 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
           )}
-        >
-          <HugeiconsIcon icon={icon} size={19} strokeWidth={1.8} />
         </div>
-        {href && (
-          <HugeiconsIcon
-            icon={ArrowRight01Icon}
-            size={16}
-            strokeWidth={2}
-            className="mt-1 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-            aria-hidden="true"
-          />
-        )}
-      </div>
+      )}
       <p
         className={cn(
-          "mt-4 text-3xl font-semibold tracking-tight text-tabular",
+          "font-semibold tracking-tight text-tabular",
+          compact ? "text-2xl" : "mt-4 text-3xl",
           valueClasses[tone],
         )}
       >
         {value}
       </p>
-      <p className="mt-1.5 text-sm font-medium leading-snug">{label}</p>
+      <p
+        className={cn(
+          "text-sm font-medium leading-snug",
+          compact ? "mt-1" : "mt-1.5",
+        )}
+      >
+        {label}
+      </p>
       {hint && (
         <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
           {hint}

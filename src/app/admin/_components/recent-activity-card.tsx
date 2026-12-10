@@ -19,25 +19,20 @@ import { cn } from "@/lib/utils";
 
 const MAX_ITEMS = 5;
 
-export function RecentActivityCard() {
+export function RecentActivityCard({ className }: { className?: string }) {
   const query = useAttendanceList({ page: 1 });
   const items = (query.data?.items ?? []).slice(0, MAX_ITEMS);
 
   return (
-    <Card className="gap-0 overflow-hidden p-0 shadow-sm">
+    <Card className={cn("gap-0 overflow-hidden p-0 shadow-sm", className)}>
       <div className="flex items-center justify-between gap-3 border-b px-5 py-4">
-        <h2 className="font-semibold tracking-tight">Aktivitas Absensi Terbaru</h2>
+        <h2 className="font-semibold tracking-tight text-lg">Aktivitas Absensi Terbaru</h2>
         <Link
           href="/admin/attendance"
           className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
         >
           Lihat semua
-          <HugeiconsIcon
-            icon={ArrowRight01Icon}
-            size={15}
-            strokeWidth={1.8}
-            aria-hidden="true"
-          />
+          <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={1.8} aria-hidden="true" />
         </Link>
       </div>
 
@@ -74,16 +69,11 @@ export function RecentActivityCard() {
             const isManual = record.source === "manual";
 
             return (
-              <li
-                key={record.id}
-                className="flex items-center gap-3 px-5 py-3.5"
-              >
+              <li key={record.id} className="flex items-center gap-3 px-5 py-3.5">
                 <span
                   className={cn(
                     "flex size-10 shrink-0 items-center justify-center rounded-full",
-                    isManual
-                      ? "bg-primary/10 text-primary"
-                      : "bg-success/10 text-success",
+                    isManual ? "bg-primary/10 text-primary" : "bg-success/10 text-success",
                   )}
                   aria-hidden="true"
                 >

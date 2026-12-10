@@ -4,8 +4,6 @@ import { useCallback, useMemo, useState } from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   Add01Icon,
-  CancelCircleIcon,
-  CheckmarkCircle02Icon,
   FilterIcon,
   RefreshIcon,
   UserMultiple02Icon,
@@ -105,7 +103,7 @@ export function EmployeesContent() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 grid-cols-2 sm:grid-cols-3">
         {query.isPending && !summary ? (
           Array.from({ length: 3 }).map((_, index) => (
             <Skeleton key={index} className="h-24 rounded-2xl" />
@@ -115,22 +113,20 @@ export function EmployeesContent() {
             <StatCard
               label="Total karyawan"
               value={summary?.total ?? "—"}
-              hint="Seluruh data master"
-              icon={UserMultiple02Icon}
+              tone="primary"
+              compact
             />
             <StatCard
               label="Aktif"
               value={summary?.active ?? "—"}
-              hint="Dapat masuk dan check-in"
-              icon={CheckmarkCircle02Icon}
               tone="success"
+              compact
             />
             <StatCard
               label="Nonaktif"
               value={summary?.inactive ?? "—"}
-              hint="Login diblokir, riwayat tetap ada"
-              icon={CancelCircleIcon}
               tone="muted"
+              compact
             />
           </>
         )}

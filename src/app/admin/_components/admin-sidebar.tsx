@@ -17,7 +17,7 @@ import { useAuth } from "@/features/auth/hooks/use-auth";
 const adminMainNavItems = [
   {
     label: "Dashboard",
-    href: "/admin",
+    href: "/admin/dashboard",
     icon: Home09Icon,
   },
   {
@@ -56,7 +56,7 @@ export function AdminSidebar() {
 
   return (
     <AppSidebar
-      homeHref="/admin"
+      homeHref="/admin/dashboard"
       brandAriaLabel="Wehadir — Dashboard"
       mainNavItems={adminMainNavItems}
       secondaryNavItems={adminSecondaryNavItems}

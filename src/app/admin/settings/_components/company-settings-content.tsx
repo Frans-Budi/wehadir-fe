@@ -69,7 +69,7 @@ export function CompanySettingsContent() {
       />
 
       {query.isPending && !company ? (
-        <Skeleton className="h-90 w-full rounded-2xl" />
+        <Skeleton className="h-90 w-full rounded-2xl lg:max-w-[65%]" />
       ) : query.isError ? (
         <ErrorState
           title="Data perusahaan tidak dapat dimuat"
@@ -77,7 +77,7 @@ export function CompanySettingsContent() {
           onRetry={() => void query.refetch()}
         />
       ) : (
-        <Card className="gap-0 p-5 shadow-sm sm:p-6">
+        <Card className="w-full gap-0 p-5 shadow-sm sm:p-6 lg:max-w-[65%]">
           <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-5">
             {formError && (
               <Alert variant="destructive">

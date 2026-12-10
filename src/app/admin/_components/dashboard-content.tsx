@@ -37,9 +37,9 @@ export function DashboardContent() {
       />
 
       {summaryQuery.isPending && !summary ? (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index) => (
-            <Skeleton key={index} className="h-33 rounded-2xl" />
+            <Skeleton key={index} className="h-40 rounded-2xl" />
           ))}
         </div>
       ) : summaryQuery.isError ? (
@@ -49,7 +49,7 @@ export function DashboardContent() {
           onRetry={() => void summaryQuery.refetch()}
         />
       ) : summary ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
           <StatCard
             label="Karyawan Aktif"
             value={summary.activeEmployees}
@@ -85,7 +85,7 @@ export function DashboardContent() {
         </div>
       ) : null}
 
-      <RecentActivityCard />
+      <RecentActivityCard className="w-full lg:max-w-[65%]" />
     </div>
   );
 }

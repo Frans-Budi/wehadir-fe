@@ -1,11 +1,5 @@
-import type { Metadata } from "next";
-import { DashboardContent } from "./_components/dashboard-content";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Dashboard",
-  description: "Ringkasan kehadiran dan aktivitas tim hari ini.",
-};
-
-export default function AdminDashboardPage() {
-  return <DashboardContent />;
+export default function AdminIndexPage() {
+  redirect("/admin/dashboard");
 }
