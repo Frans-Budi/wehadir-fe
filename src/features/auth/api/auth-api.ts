@@ -20,6 +20,10 @@ export interface VerifyEmailInput {
   code: string
 }
 
+export interface ProfileInput {
+  name: string
+}
+
 export const authApi = {
   login: (input: LoginInput) =>
     api.post<AuthResponse>("/api/auth/login", input),
@@ -45,6 +49,9 @@ export const authApi = {
   },
 
   logout: () => api.post<void>("/api/auth/logout"),
+
+  updateProfile: (input: ProfileInput) =>
+    api.patch<AuthResponse>("/api/auth/profile", input),
 }
 
 export const authKeys = {

@@ -118,3 +118,56 @@ export function getPreviousWorkdays(count: number, from: Date = new Date()): str
 
   return dates;
 }
+
+/** Shifts a YYYY-MM-DD work date by whole calendar days (may cross weekends). */
+export function addCalendarDays(workDate: string, days: number): string {
+  const shifted = parseWorkDate(workDate).getTime() + days * 86_400_000;
+  return getJakartaDateString(new Date(shifted));
+}
+
+/** Inclusive day count between two YYYY-MM-DD work dates. */
+export function countInclusiveDays(startDate: string, endDate: string): number {
+  const diff =
+    parseWorkDate(endDate).getTime() - parseWorkDate(startDate).getTime();
+  return Math.floor(diff / 86_400_000) + 1;
+}
+
+/** Current wall-clock time in Asia/Jakarta as "HH:mm". */
+export function getJakartaClockTime(date: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: JAKARTA_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+
+  const hour = parts.find((part) => part.type === "hour")?.value ?? "00";
+  const minute = parts.find((part) => part.type === "minute")?.value ?? "00";
+  return `${hour}:${minute}`;
+}
+
+/** Current wall-clock seconds in Asia/Jakarta as "SS". */
+export function getJakartaClockSeconds(date: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: JAKARTA_TIME_ZONE,
+    second: "2-digit",
+  }).format(date);
+}
+
+/** Today's weekday in Asia/Jakarta, e.g. "Kamis". */
+export function getJakartaWeekdayLabel(date: Date = new Date()): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: JAKARTA_TIME_ZONE,
+    weekday: "long",
+  }).format(date);
+}
+
+/** Today's date in Asia/Jakarta without the weekday, e.g. "10 Desember 2026". */
+export function getJakartaDateLabel(date: Date = new Date()): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: JAKARTA_TIME_ZONE,
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+}

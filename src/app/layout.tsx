@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     template: "%s — Wehadir",
   },
   description:
-    "Wehadir — check-in harian karyawan dengan bukti foto dan review absensi oleh HR.",
+    "Wehadir — absensi karyawan (clock in/out) dengan bukti foto, pengajuan cuti & izin, dan review absensi oleh HR.",
   icons: {
     icon: "/favicon.svg",
   },

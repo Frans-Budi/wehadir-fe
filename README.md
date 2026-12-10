@@ -82,6 +82,12 @@ Kontrak API yang diharapkan (dipakai oleh mode mock dan mode real):
 | `GET` | `/api/attendance` | HR |
 | `GET` | `/api/attendance/:id` | HR atau pemilik |
 | `GET` | `/api/attendance/:id/photo-url` | HR atau pemilik |
+| `GET` | `/api/attendance/daily-summary?date=` | HR — rekap hadir/terlambat/belum hadir/cuti satu hari |
+| `POST` | `/api/attendance/manual` | HR — input absensi manual (tanpa foto) |
+| `GET` | `/api/leaves` | HR — daftar cuti & izin + ringkasan status |
+| `PATCH` | `/api/leaves/:id` | HR — setujui/tolak pengajuan menunggu |
+| `GET` / `PATCH` | `/api/company` | HR — nama & alamat perusahaan |
+| `PATCH` | `/api/auth/profile` | Sesi aktif — ubah nama akun |
 
 Cookie sesi, validasi peran, dan URL foto bertanda tangan tetap menjadi tanggung jawab backend. Mock hanya meniru bentuk respons dan error.
 
@@ -94,12 +100,13 @@ Cookie sesi, validasi peran, dan URL foto bertanda tangan tetap menjadi tanggung
 | `/register` | Publik | Daftar perusahaan + akun pemilik | `GuestOnly` |
 | `/register/otp` | Publik | Verifikasi 4 digit kode email | `GuestOnly` |
 | `/check-in` | Karyawan | Status hari ini + form check-in | `RequireRole("employee")` |
-| `/admin` | HR | Dashboard (placeholder) | `RequireRole("hr_admin")` |
+| `/admin` | HR | Dashboard ringkasan + aktivitas absensi terbaru | `RequireRole("hr_admin")` |
 | `/admin/employees` | HR | CRUD data master karyawan | HR |
-| `/admin/attendance` | HR | Daftar absensi, filter tanggal/nama | HR + hanya baca |
+| `/admin/attendance` | HR | Absensi harian per tanggal, input manual | HR |
 | `/admin/attendance/:attendanceId` | HR | Detail foto dan metadata | HR + hanya baca |
-| `/admin/settings` | HR | Pengaturan (placeholder) | HR |
-| `/admin/profile` | HR | Profil akun (placeholder) | HR |
+| `/admin/leaves` | HR | Cuti & izin, filter status, setujui/tolak | HR |
+| `/admin/settings` | HR | Pengaturan perusahaan (nama + alamat) | HR |
+| `/admin/profile` | HR | Profil akun (nama; email read-only) | HR |
 | `/403` | Semua | Akses ditolak | — |
 | `*` | Semua | Halaman tidak ditemukan | — |
 
@@ -112,7 +119,7 @@ Perilaku guard:
 
 ### Route yang sengaja ditunda
 
-`/history` (riwayat pribadi karyawan), `/profile` (profil karyawan), `/admin/reports`, check-out, cuti, koreksi absensi, dan export berada di luar scope demo. Placeholder `/admin/settings` dan `/admin/profile` sudah tersedia, tetapi isinya sengaja dikosongkan sampai kebutuhan berikutnya. Tambahkan fitur hanya setelah kebijakan operasionalnya jelas.
+`/history` (riwayat pribadi karyawan), `/profile` (profil karyawan), `/admin/reports`, check-out, dan export berada di luar scope demo. Catatan: dashboard "Terlambat" memakai aturan demo check-in setelah `09.00 WIB` (`features/attendance/lib/status.ts`) karena kebijakan jam kerja masih pertanyaan terbuka di PRD (O3). Tambahkan fitur baru hanya setelah kebijakan operasionalnya jelas.
 
 ## Struktur folder
 
@@ -138,11 +145,12 @@ src/
 │   │       └── _components/       # CheckInContent, PhotoUploader, receipt
 │   ├── admin/
 │   │   ├── layout.tsx             # RequireRole("hr_admin") + AdminLayout
-│   │   ├── page.tsx               # Dashboard (placeholder)
+│   │   ├── page.tsx               # Dashboard + aktivitas absensi terbaru
 │   │   ├── employees/             # page.tsx + _components
 │   │   ├── attendance/            # page.tsx, [attendanceId], _components
-│   │   ├── settings/page.tsx      # Pengaturan (placeholder)
-│   │   └── profile/page.tsx       # Profil Akun (placeholder)
+│   │   ├── leaves/                # page.tsx + _components (Cuti & Izin)
+│   │   ├── settings/              # page.tsx + _components (perusahaan)
+│   │   └── profile/               # page.tsx + _components (akun)
 │   └── 403/page.tsx
 ├── components/
 │   ├── ui/                        # primitive shadcn/ui
@@ -152,7 +160,9 @@ src/
 ├── features/
 │   ├── auth/                      # api, context, provider, hook, schema, redirect helper
 │   ├── employees/                 # api, hook, schema
-│   └── attendance/                # api, hook, schema, lib foto + href detail
+│   ├── attendance/                # api, hook, schema, lib foto + href detail + aturan harian
+│   ├── leaves/                    # api, hook, lib label cuti/izin
+│   └── company/                   # api, hook, schema pengaturan perusahaan
 ├── hooks/                         # hook lintas fitur (debounce, mobile)
 ├── lib/
 │   ├── api-client.ts              # fetch wrapper + switch mock/real
@@ -187,7 +197,10 @@ Aturan singkat:
 - Identitas visual memakai logo dari `public/logo.svg` (mark inline `BrandMark`) dengan favicon navy/emerald; token warna ada di `src/app/globals.css` — primary navy `#19335A`, secondary emerald `#14B87A`.
 - Check-in: validasi JPG/PNG maksimal 5 MB, drag-and-drop, pratinjau, progress state, error 409 untuk check-in ganda, dan receipt dengan waktu server WIB.
 - HR karyawan: pencarian debounce, filter status, pagination server, dialog create/edit dengan error field dari API (mis. kode duplikat), konfirmasi nonaktifkan.
-- HR absensi: filter tanggal + nama/kode di URL, thumbnail, detail read-only, badge “Hanya baca”, dan state kosong/loading/error. Tombol kembali memakai parameter `?from=` yang divalidasi.
+- HR absensi: tampilan harian per tanggal di URL, rekap Hadir/Terlambat/Belum Hadir/Perlu Approval, input manual oleh HR (catatan tanpa foto bertanda "Manual"), thumbnail, dan detail read-only dengan badge sumber catatan. Tombol kembali memakai parameter `?from=` yang divalidasi.
+- Dashboard HR: kartu ringkasan harian (Karyawan Aktif, Hadir, Terlambat, Sedang Cuti) yang dapat diklik menuju halamannya, plus kartu "Aktivitas Absensi Terbaru".
+- Cuti & Izin: filter tab status (Menunggu/Disetujui/Ditolak/Semua) dengan hitungan, kartu pengajuan, dialog detail, dan keputusan Setujui/Tolak untuk pengajuan menunggu.
+- Pengaturan perusahaan: ubah nama (wajib) dan alamat; perubahan nama langsung memperbarui sidebar dan header. Profil akun: ubah nama; email read-only pada demo.
 - Sesi kedaluwarsa: `401` dari endpoint terproteksi memicu event global; `AuthProvider` membersihkan cache dan guard mengembalikan pengguna ke login.
 - Refresh halaman terautentikasi tidak menampilkan full-page loader: `AuthProvider` menulis snapshot user terakhir (atau `anonymous`) ke cookie `absensi-wfh-auth-snapshot`; root layout dan halaman auth memakainya sebagai hint render awal, lalu `/api/auth/me` tetap memvalidasi ulang. Cookie ini bukan pengganti sesi. Konsekuensinya route dirender on-demand, bukan static prerender.
 - Toggle tema terang/gelap/gunakan sistem lewat `next-themes`; preferensi disimpan dan diterapkan sebelum React render untuk menghindari flash.

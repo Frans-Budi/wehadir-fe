@@ -102,7 +102,14 @@ export function UserMenu() {
               </Link>
             </DropdownMenuItem>
           </>
-        ) : null}
+        ) : (
+          <DropdownMenuItem asChild className="gap-2.5 py-2">
+            <Link href="/profile">
+              <HugeiconsIcon icon={UserCircleIcon} strokeWidth={1.8} />
+              Profil Akun
+            </Link>
+          </DropdownMenuItem>
+        )}
 
         <DropdownMenuSeparator />
 

@@ -34,12 +34,13 @@
 └── /check-in
 
 /admin/                   RequireRole(hr_admin) + AdminLayout
-├── (index)               Dashboard (placeholder)
+├── (index)               Dashboard: daily rollup + recent activity
 ├── /employees            HR employee master
-├── /attendance           HR attendance list (read-only)
+├── /attendance           HR daily attendance + manual input
 ├── /attendance/[id]      HR attendance detail (read-only)
-├── /settings             Settings (placeholder)
-└── /profile              Account profile (placeholder)
+├── /leaves               HR leave & permit list with status tabs
+├── /settings             Company settings (name + address)
+└── /profile              Account profile (name; email read-only)
 
 /403                      Forbidden page
 *                         Not found
@@ -62,14 +63,16 @@ Reading the cookie in the root layout makes the route tree dynamic (`ƒ` in `nex
 ### Why these paths
 
 - `/check-in` is the employee home; the demo has one primary employee action.
-- `/admin` is the HR landing page (dashboard placeholder); `/admin/employees`, `/admin/attendance`, `/admin/settings`, and `/admin/profile` are its modules.
+- `/admin` is the HR landing page (daily rollup + recent activity); `/admin/employees`, `/admin/attendance`, `/admin/leaves`, `/admin/settings`, and `/admin/profile` are its modules.
+- `/admin/attendance` is always scoped to one workday; the date lives in the URL (`?date=YYYY-MM-DD`) and defaults to today.
 - `/admin/attendance/[attendanceId]` is deep-linkable so a reviewer can open a record directly.
 - Attendance filters live in the URL (`?date=YYYY-MM-DD&q=&page=`) so refresh and back preserve the review context.
+- Leave status tabs live in the URL too (`?status=pending|approved|rejected|all`).
 - The detail screen keeps the return context in `?from=/admin/attendance?…` (validated before use) because App Router navigation does not carry React Router location state.
 
 ### Deferred routes
 
-`/history` (employee's own attendance history), `/profile` (employee profile), `/admin/reports`, check-out, leave, correction, and export are intentionally outside this demo. The admin `/admin/settings` and `/admin/profile` routes exist as empty placeholders and will be filled in a later step. They need policy decisions documented in the PRD before implementation.
+`/history` (employee's own attendance history), `/profile` (employee profile), `/admin/reports`, check-out, and export are intentionally outside this demo. Extensions beyond the PRD (leave management, HR manual attendance input, dashboard rollup, company/profile settings) were requested by the product owner on top of PRD v0.2 and are documented in the README contract table; the real backend must add them for `real` mode. The "Terlambat" counter uses a demo rule (check-in after 09:00 Asia/Jakarta, `features/attendance/lib/status.ts`) because the work-hour policy is still PRD open question O3.
 
 ## Folder Layout
 
@@ -99,7 +102,7 @@ src/
 │   │       └── _components/      CheckInContent, PhotoUploader, receipt
 │   ├── admin/
 │   │   ├── layout.tsx            RequireRole(hr_admin) + AdminLayout
-│   │   ├── page.tsx              Dashboard placeholder
+│   │   ├── page.tsx              Dashboard rollup + recent activity
 │   │   ├── employees/
 │   │   │   ├── page.tsx
 │   │   │   └── _components/
@@ -107,8 +110,15 @@ src/
 │   │   │   ├── page.tsx
 │   │   │   ├── [attendanceId]/page.tsx
 │   │   │   └── _components/
-│   │   ├── settings/page.tsx     Settings placeholder
-│   │   └── profile/page.tsx      Account profile placeholder
+│   │   ├── leaves/
+│   │   │   ├── page.tsx
+│   │   │   └── _components/      list, cards, detail + approve/reject dialog
+│   │   ├── settings/
+│   │   │   ├── page.tsx
+│   │   │   └── _components/      company settings form
+│   │   └── profile/
+│   │       ├── page.tsx
+│   │       └── _components/      account profile form
 │   │       └── _components/
 │   └── 403/page.tsx
 ├── components/
@@ -120,7 +130,9 @@ src/
 ├── features/
 │   ├── auth/{api,hooks,schemas,lib}  session, login, register, redirects
 │   ├── employees/{api,hooks,schemas}
-│   └── attendance/{api,hooks,schemas,lib}
+│   ├── attendance/{api,hooks,schemas,lib}
+│   ├── leaves/{api,hooks,lib}
+│   └── company/{api,hooks,schemas}
 ├── hooks/                        cross-feature hooks
 ├── lib/                          HTTP, errors, dates, path helpers, query client, env
 ├── mocks/                        in-browser API adapter (dev/demo)
@@ -144,7 +156,7 @@ mocks → feature validation helpers, lib, types
 
 - `lib` never imports `features` or `app`, except `api-client` deliberately importing the mock adapter. That exception keeps the mock/real switch in one place.
 - A page should not call `fetch` or know the API shape beyond feature hooks.
-- A feature should not import another feature's internals; shared contracts live in `types/`.
+- A feature should not import another feature's runtime logic; importing another feature's query-key constants for cache invalidation is allowed (e.g. leaves → attendance daily summaries, company → auth me). Domain contracts live in `types/`.
 
 ## Data Flow
 

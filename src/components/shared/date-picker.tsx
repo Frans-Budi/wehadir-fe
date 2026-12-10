@@ -22,11 +22,13 @@ export function DatePicker({
   value,
   onChange,
   placeholder = "Pilih tanggal",
+  disabled = false,
   className,
 }: {
   value?: string
   onChange: (value: string | undefined) => void
   placeholder?: string
+  disabled?: boolean
   className?: string
 }) {
   const selected = value ? parseWorkDate(value) : undefined
@@ -37,6 +39,7 @@ export function DatePicker({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
+          disabled={disabled}
           data-empty={!value}
           className={cn(
             "h-10 justify-start bg-card px-3 font-normal data-[empty=true]:text-muted-foreground",

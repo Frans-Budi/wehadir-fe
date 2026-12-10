@@ -1,17 +1,25 @@
 "use client";
 
-import { getJakartaDateString, getPreviousWorkdays } from "@/lib/date"
+import {
+  addCalendarDays,
+  getJakartaDateString,
+  getPreviousWorkdays,
+} from "@/lib/date"
 import type {
+  AttendanceCorrection,
   AttendanceRecord,
   AuthUser,
   Company,
   Employee,
+  LeaveRequest,
   Role,
 } from "@/types/models"
 
-const DB_STORAGE_KEY = "absensi-wfh:mock-db:v3"
+const DB_STORAGE_KEY = "absensi-wfh:mock-db:v5"
+/** Previous storage key; read once to migrate v4 data without losing it. */
+const LEGACY_DB_KEY = "absensi-wfh:mock-db:v4"
 const SESSION_STORAGE_KEY = "absensi-wfh:mock-session:v1"
-const DB_VERSION = 3
+const DB_VERSION = 5
 
 export interface MockUser {
   id: string
@@ -45,6 +53,8 @@ export interface MockDb {
   users: MockUser[]
   employees: Employee[]
   attendance: AttendanceRecord[]
+  leaves: LeaveRequest[]
+  corrections: AttendanceCorrection[]
   pendingRegistrations: PendingRegistration[]
 }
 
@@ -249,12 +259,14 @@ function createSeedDb(): MockDb {
   const attendance: AttendanceRecord[] = []
   const workdays = getPreviousWorkdays(10)
 
+  // Check-in times drift around the 09:00 WIB work-start rule so the demo has
+  // both "hadir" and "terlambat" days (see features/attendance/lib/status.ts).
   workdays.forEach((workDate, dayIndex) => {
     ;(["emp_001", "emp_002"] as const).forEach((employeeId, employeeIndex) => {
       const employee = employees.find((item) => item.id === employeeId)
       if (!employee) return
 
-      const jakartaMinutes = 7 * 60 + 45 + ((dayIndex * 7 + employeeIndex * 11) % 40)
+      const jakartaMinutes = 8 * 60 + 40 + ((dayIndex * 23 + employeeIndex * 17) % 75)
       const utcMinutes = jakartaMinutes - 7 * 60
       const hour = String(Math.floor(utcMinutes / 60)).padStart(2, "0")
       const minute = String(utcMinutes % 60).padStart(2, "0")
@@ -274,6 +286,7 @@ function createSeedDb(): MockDb {
         photoUrl: photo.url,
         photoMime: photo.mime,
         photoSize: photo.size,
+        source: "check_in",
       })
     })
   })
@@ -294,6 +307,7 @@ function createSeedDb(): MockDb {
       photoUrl: photo.url,
       photoMime: photo.mime,
       photoSize: photo.size,
+      source: "check_in",
     })
   }
 
@@ -303,8 +317,183 @@ function createSeedDb(): MockDb {
     users,
     employees,
     attendance,
+    leaves: createSeedLeaves(employees),
+    corrections: createSeedCorrections(employees),
     pendingRegistrations: [],
   }
+}
+
+/**
+ * Seed "lupa absen" submissions anchored to "today" so the employee Absensi
+ * screen always has history. Types cover both missed clocks; statuses cover
+ * pending and approved so the demo can show every badge state.
+ */
+function createSeedCorrections(employees: Employee[]): AttendanceCorrection[] {
+  const today = getJakartaDateString()
+
+  const find = (id: string) => employees.find((employee) => employee.id === id)
+
+  const push = (
+    employeeId: string,
+    type: AttendanceCorrection["type"],
+    status: AttendanceCorrection["status"],
+    workDate: string,
+    time: string,
+    reason: string,
+    createdAtOffsetDays: number,
+  ) => {
+    const employee = find(employeeId)
+    if (!employee) return
+
+    const createdAt = new Date(
+      `${addCalendarDays(today, createdAtOffsetDays)}T03:00:00.000Z`,
+    ).toISOString()
+
+    corrections.push({
+      id: `cor_${crypto.randomUUID()}`,
+      employeeId: employee.id,
+      employeeCode: employee.employeeCode,
+      employeeName: employee.fullName,
+      workDate,
+      time,
+      type,
+      reason,
+      status,
+      createdAt,
+      decidedAt:
+        status === "pending"
+          ? null
+          : new Date(
+              `${addCalendarDays(today, createdAtOffsetDays + 1)}T05:00:00.000Z`,
+            ).toISOString(),
+    })
+  }
+
+  const corrections: AttendanceCorrection[] = []
+
+  // Yesterday's missed clock-in, still awaiting an HR decision.
+  push(
+    "emp_001",
+    "clock_in",
+    "pending",
+    addCalendarDays(today, -1),
+    "08:30",
+    "Langsung rapat dengan klien di luar kota, lupa clock in dari ponsel.",
+    -1,
+  )
+  // Approved historical correction for Rina.
+  push(
+    "emp_002",
+    "clock_out",
+    "approved",
+    addCalendarDays(today, -3),
+    "17:05",
+    "Internet di rumah terputus saat jam pulang, clock out tidak terkirim.",
+    -3,
+  )
+
+  return corrections
+}
+
+/**
+ * Seed leave requests anchored to "today" so the dashboard, the daily
+ * attendance rollup, and the Cuti & Izin screen always have data. Employees
+ * with seeded attendance (emp_001/emp_002) only get future leave to avoid
+ * conflicting with their attendance records.
+ */
+function createSeedLeaves(employees: Employee[]): LeaveRequest[] {
+  const today = getJakartaDateString()
+
+  const at = (dayOffset: number, hour = 3): string => {
+    const date = addCalendarDays(today, dayOffset)
+    return new Date(`${date}T${String(hour).padStart(2, "0")}:00:00.000Z`).toISOString()
+  }
+
+  const find = (id: string) => employees.find((employee) => employee.id === id)
+
+  const leaves: LeaveRequest[] = []
+  const push = (
+    employeeId: string,
+    type: LeaveRequest["type"],
+    status: LeaveRequest["status"],
+    startDate: string,
+    endDate: string,
+    reason: string,
+    createdAt: string,
+    decidedAt: string | null = null,
+  ) => {
+    const employee = find(employeeId)
+    if (!employee) return
+
+    leaves.push({
+      id: `lv_${employeeId}_${type}_${startDate}`,
+      employeeId: employee.id,
+      employeeCode: employee.employeeCode,
+      employeeName: employee.fullName,
+      type,
+      status,
+      startDate,
+      endDate,
+      reason,
+      createdAt,
+      decidedAt,
+    })
+  }
+
+  // Approved leave that spans today → feeds "Sedang Cuti hari ini".
+  push(
+    "emp_004",
+    "cuti",
+    "approved",
+    addCalendarDays(today, -1),
+    addCalendarDays(today, 1),
+    "Acara pernikahan keluarga",
+    at(-3),
+    at(-2, 5),
+  )
+  // Pending leave that covers today → feeds "Perlu Approval".
+  push(
+    "emp_006",
+    "izin",
+    "pending",
+    today,
+    today,
+    "Mengurus dokumen di kelurahan",
+    at(-1, 2),
+  )
+  // Future pending request → fills the "Menunggu" tab without touching today.
+  push(
+    "emp_001",
+    "cuti",
+    "pending",
+    addCalendarDays(today, 3),
+    addCalendarDays(today, 5),
+    "Liburan keluarga ke luar kota",
+    at(-1, 4),
+  )
+  // Historical records → fill the "Disetujui" and "Ditolak" tabs.
+  push(
+    "emp_006",
+    "sakit",
+    "approved",
+    addCalendarDays(today, -7),
+    addCalendarDays(today, -7),
+    "Demam, ada surat keterangan dokter",
+    at(-8, 2),
+    at(-8, 6),
+  )
+  push(
+    "emp_005",
+    "izin",
+    "rejected",
+    addCalendarDays(today, -3),
+    addCalendarDays(today, -3),
+    "Keperluan pribadi",
+    at(-5, 2),
+    at(-4, 5),
+  )
+
+  return leaves
 }
 
 let memoryDb: MockDb | null = null
@@ -320,6 +509,34 @@ function persist(db: MockDb): void {
   }
 }
 
+/**
+ * Older databases predate `AttendanceRecord.source`, the `leaves` and
+ * `corrections` collections. Keep user data (registered accounts, created
+ * employees) and graft the new fields on top of it.
+ */
+function migrateLegacyDb(parsed: MockDb): MockDb {
+  const attendance = (parsed.attendance ?? []).map((record) => ({
+    ...record,
+    source: record.source ?? "check_in",
+  })) as AttendanceRecord[]
+
+  const leaves = Array.isArray(parsed.leaves)
+    ? parsed.leaves
+    : createSeedLeaves(parsed.employees ?? [])
+
+  const corrections = Array.isArray(parsed.corrections)
+    ? parsed.corrections
+    : createSeedCorrections(parsed.employees ?? [])
+
+  return {
+    ...parsed,
+    version: DB_VERSION,
+    attendance,
+    leaves,
+    corrections,
+  }
+}
+
 export function getDb(): MockDb {
   if (memoryDb) return memoryDb
 
@@ -331,6 +548,14 @@ export function getDb(): MockDb {
         memoryDb = parsed
         return parsed
       }
+    }
+
+    const legacy = localStorage.getItem(LEGACY_DB_KEY)
+    if (legacy) {
+      const parsed = JSON.parse(legacy) as MockDb
+      const migrated = migrateLegacyDb(parsed)
+      persist(migrated)
+      return migrated
     }
   } catch {
     // Corrupt or unavailable storage falls back to a fresh seed.
@@ -348,8 +573,10 @@ export function saveDb(db: MockDb): void {
 export function resetDb(): void {
   memoryDb = null
   localStorage.removeItem(DB_STORAGE_KEY)
+  localStorage.removeItem(LEGACY_DB_KEY)
   localStorage.removeItem("absensi-wfh:mock-db:v1")
   localStorage.removeItem("absensi-wfh:mock-db:v2")
+  localStorage.removeItem("absensi-wfh:mock-db:v3")
   localStorage.removeItem(SESSION_STORAGE_KEY)
 }
 

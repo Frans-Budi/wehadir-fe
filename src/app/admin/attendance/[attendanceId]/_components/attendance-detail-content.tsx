@@ -81,11 +81,13 @@ export function AttendanceDetailContent() {
       ) : record ? (
         <>
           <PageHeader
-            eyebrow="Detail absensi"
             title={record.employeeName}
             description={`${formatWorkDate(record.workDate)} · ${record.employeeCode}`}
             actions={
               <>
+                {record.source === "manual" && (
+                  <Badge variant="secondary">Input manual</Badge>
+                )}
                 <RecordedBadge />
                 <ReadOnlyBadge />
               </>
@@ -122,8 +124,9 @@ export function AttendanceDetailContent() {
                   className="mt-0.5 shrink-0"
                 />
                 <p>
-                  Foto adalah bukti privat. Akses diberikan melalui URL bertanda tangan berumur
-                  pendek oleh backend.
+                  {record.source === "manual"
+                    ? "Catatan ini dibuat melalui input manual HR sehingga tidak memiliki foto."
+                    : "Foto adalah bukti privat. Akses diberikan melalui URL bertanda tangan berumur pendek oleh backend."}
                 </p>
               </div>
             </Card>
@@ -153,6 +156,14 @@ export function AttendanceDetailContent() {
                   <div className="flex items-start justify-between gap-4 py-2.5">
                     <dt className="text-muted-foreground">Tanggal kerja</dt>
                     <dd className="text-right">{formatWorkDate(record.workDate)}</dd>
+                  </div>
+                  <div className="flex items-start justify-between gap-4 py-2.5">
+                    <dt className="text-muted-foreground">Sumber catatan</dt>
+                    <dd className="text-right text-xs">
+                      {record.source === "manual"
+                        ? "Input manual oleh HR"
+                        : "Check-in mandiri"}
+                    </dd>
                   </div>
                   <div className="flex items-start justify-between gap-4 py-2.5">
                     <dt className="text-muted-foreground">Waktu check-in</dt>

@@ -91,7 +91,6 @@ export function EmployeesContent() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Data master"
         title="Karyawan"
         description="Kelola data karyawan dan status akun. Nonaktifkan karyawan untuk memblokir login tanpa menghapus riwayat absensi."
         actions={

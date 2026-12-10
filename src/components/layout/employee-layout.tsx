@@ -1,19 +1,20 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Brand } from "@/components/shared/brand";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AppHeader } from "./app-header";
+import { EmployeeSidebar } from "./employee-sidebar";
 
 export function EmployeeLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-svh flex-col">
-      <AppHeader left={<Brand />} />
-      <main className="flex-1 px-4 py-8 sm:px-6 sm:py-10">
-        <div className="mx-auto w-full max-w-3xl">{children}</div>
-      </main>
-      <footer className="border-t px-4 py-5 text-center text-xs text-muted-foreground">
-        Wehadir · Waktu dicatat server dalam zona Asia/Jakarta (WIB)
-      </footer>
-    </div>
+    <SidebarProvider>
+      <EmployeeSidebar />
+      <SidebarInset>
+        <AppHeader showSidebarTrigger />
+        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <div className="mx-auto w-full max-w-3xl">{children}</div>
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

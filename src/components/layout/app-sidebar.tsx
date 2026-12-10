@@ -6,13 +6,6 @@ import type { Route } from "next";
 import { usePathname } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  CalendarCheckIcon,
-  Home01Icon,
-  Settings01Icon,
-  UserCircleIcon,
-  UserMultiple02Icon,
-} from "@hugeicons/core-free-icons";
-import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -27,60 +20,52 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Brand } from "@/components/shared/brand";
-import { useAuth } from "@/features/auth/hooks/use-auth";
 import { cn } from "@/lib/utils";
 
-type NavItem = {
+type NavIcon = ComponentProps<typeof HugeiconsIcon>["icon"];
+
+export type SidebarNavItem = {
   label: string;
   href: Route;
-  icon: ComponentProps<typeof HugeiconsIcon>["icon"];
+  icon: NavIcon;
 };
 
-const mainNavItems = [
-  {
-    label: "Dashboard",
-    href: "/admin",
-    icon: Home01Icon,
-  },
-  {
-    label: "Karyawan",
-    href: "/admin/employees",
-    icon: UserMultiple02Icon,
-  },
-  {
-    label: "Absensi",
-    href: "/admin/attendance",
-    icon: CalendarCheckIcon,
-  },
-] as const satisfies ReadonlyArray<NavItem>;
-
-const secondaryNavItems = [
-  {
-    label: "Pengaturan",
-    href: "/admin/settings",
-    icon: Settings01Icon,
-  },
-  {
-    label: "Profil Akun",
-    href: "/admin/profile",
-    icon: UserCircleIcon,
-  },
-] as const satisfies ReadonlyArray<NavItem>;
-
-function isNavItemActive(href: Route, pathname: string): boolean {
-  if (href === "/admin") return pathname === "/admin";
-  if (href === "/admin/attendance") {
-    return pathname.startsWith("/admin/attendance");
-  }
-
-  return pathname === href;
+export interface AppSidebarProps {
+  homeHref: Route;
+  brandAriaLabel: string;
+  brandSubtitle?: string;
+  mainNavItems: ReadonlyArray<SidebarNavItem>;
+  secondaryNavItems?: ReadonlyArray<SidebarNavItem>;
+  footerNote: string;
 }
 
-function SidebarNavItems({ items, pathname }: { items: ReadonlyArray<NavItem>; pathname: string }) {
+/** Prefix-based matching; the longest matching href wins. */
+function isNavItemActive(
+  item: SidebarNavItem,
+  items: ReadonlyArray<SidebarNavItem>,
+  pathname: string,
+): boolean {
+  if (!pathname.startsWith(item.href)) return false;
+
+  return !items.some(
+    (other) =>
+      other.href !== item.href &&
+      pathname.startsWith(other.href) &&
+      other.href.length > item.href.length,
+  );
+}
+
+function SidebarNavItems({
+  items,
+  pathname,
+}: {
+  items: ReadonlyArray<SidebarNavItem>;
+  pathname: string;
+}) {
   return (
     <SidebarMenu className="gap-1">
       {items.map((item) => {
-        const isActive = isNavItemActive(item.href, pathname);
+        const isActive = isNavItemActive(item, items, pathname);
 
         return (
           <SidebarMenuItem key={item.href}>
@@ -89,7 +74,7 @@ function SidebarNavItems({ items, pathname }: { items: ReadonlyArray<NavItem>; p
               tooltip={item.label}
               isActive={isActive}
               className={cn(
-                "h-10 gap-3 rounded-xl px-3.5 text-[15px] font-medium text-sidebar-foreground/80 [&_svg]:size-5! hover:bg-sidebar-accent hover:text-sidebar-foreground",
+                "h-10 gap-3 rounded-xl px-3.5 text-[14px] font-medium text-sidebar-foreground/80 [&_svg]:size-5! hover:bg-sidebar-accent hover:text-sidebar-foreground",
                 "group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:[&_svg]:size-4!",
                 isActive &&
                   "bg-primary/10! font-semibold! text-primary! hover:bg-primary/15! hover:text-primary!",
@@ -107,11 +92,17 @@ function SidebarNavItems({ items, pathname }: { items: ReadonlyArray<NavItem>; p
   );
 }
 
-export function AppSidebar() {
+/** Generic sidebar shell shared by the admin and employee layouts. */
+export function AppSidebar({
+  homeHref,
+  brandAriaLabel,
+  brandSubtitle,
+  mainNavItems,
+  secondaryNavItems,
+  footerNote,
+}: AppSidebarProps) {
   const pathname = usePathname();
   const { state } = useSidebar();
-  const { user } = useAuth();
-  const companyName = user?.companyName ?? "Wehadir";
   const collapsed = state === "collapsed";
 
   return (
@@ -120,14 +111,14 @@ export function AppSidebar() {
         className={cn("border-b border-sidebar-border/70", collapsed ? "p-1.5" : "px-4 pt-3 pb-3")}
       >
         <Link
-          href="/admin"
-          aria-label="Wehadir — Dashboard"
+          href={homeHref}
+          aria-label={brandAriaLabel}
           className={cn(
             "flex min-w-0 items-center rounded-xl outline-none transition-opacity hover:opacity-90 focus-visible:ring-3 focus-visible:ring-sidebar-ring",
             collapsed && "justify-center",
           )}
         >
-          <Brand size={collapsed ? "default" : "lg"} compact={collapsed} subtitle={companyName} />
+          <Brand size={collapsed ? "default" : "lg"} compact={collapsed} subtitle={brandSubtitle} />
         </Link>
       </SidebarHeader>
 
@@ -138,19 +129,23 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarSeparator className="mx-3 my-3 bg-sidebar-border/70" />
+        {secondaryNavItems && (
+          <>
+            <SidebarSeparator className="mx-3 my-3 w-auto! bg-sidebar-border/70" />
 
-        <SidebarGroup className="p-0">
-          <SidebarGroupContent>
-            <SidebarNavItems items={secondaryNavItems} pathname={pathname} />
-          </SidebarGroupContent>
-        </SidebarGroup>
+            <SidebarGroup className="p-0">
+              <SidebarGroupContent>
+                <SidebarNavItems items={secondaryNavItems} pathname={pathname} />
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </>
+        )}
       </SidebarContent>
 
       <SidebarFooter className={cn("pt-2 pb-4", collapsed ? "px-2" : "px-4")}>
         {!collapsed && (
           <p className="text-[12px] font-medium tracking-[0.01em] text-sidebar-foreground/50">
-            Wehadir BackOffice · © {new Date().getFullYear()}
+            {footerNote}
           </p>
         )}
       </SidebarFooter>

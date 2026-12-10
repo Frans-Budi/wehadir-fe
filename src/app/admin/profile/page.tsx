@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/shared/page-header";
+import { ProfileContent } from "./_components/profile-content";
 
 export const metadata: Metadata = {
   title: "Profil Akun",
-  description: "Informasi akun dan profil pengguna.",
+  description: "Data akun pemilik perusahaan.",
 };
 
 export default function AdminProfilePage() {
-  return (
-    <div className="space-y-6">
-      <PageHeader eyebrow="Akun" title="Profil Akun" />
-    </div>
-  );
+  return <ProfileContent />;
 }

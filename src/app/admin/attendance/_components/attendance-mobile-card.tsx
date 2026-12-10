@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { AttendancePhoto } from "@/components/shared/attendance-photo"
 import { getAttendanceDetailHref } from "@/features/attendance/lib/detail-href"
@@ -23,7 +24,14 @@ export function AttendanceMobileCard({
       />
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{record.employeeName}</p>
+        <p className="flex items-center gap-1.5 truncate text-sm font-medium">
+          <span className="truncate">{record.employeeName}</span>
+          {record.source === "manual" && (
+            <Badge variant="secondary" className="h-4.5 shrink-0 px-1.5 text-[10px]">
+              Manual
+            </Badge>
+          )}
+        </p>
         <p className="truncate font-mono text-xs text-muted-foreground">
           {record.employeeCode}
         </p>
