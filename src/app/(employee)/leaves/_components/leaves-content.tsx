@@ -164,7 +164,7 @@ export function LeavesContent() {
       {query.isPending && !query.data ? (
         <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton key={index} className="h-[116px] rounded-2xl" />
+            <Skeleton key={index} className="h-29 rounded-2xl" />
           ))}
         </div>
       ) : query.isError ? (

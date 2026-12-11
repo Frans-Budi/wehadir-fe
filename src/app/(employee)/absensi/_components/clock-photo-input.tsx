@@ -104,7 +104,7 @@ export function ClockPhotoInput({
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border bg-card">
-          <div className="relative aspect-[4/3] bg-muted">
+          <div className="relative aspect-4/3 bg-muted">
             {previewUrl ? (
               <img
                 src={previewUrl}
