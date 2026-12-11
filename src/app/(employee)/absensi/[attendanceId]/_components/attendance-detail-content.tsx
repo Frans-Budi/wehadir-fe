@@ -1,70 +1,79 @@
 "use client";
 
+import Link from "next/link";
+import { useParams } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  Clock01Icon,
-  InformationCircleIcon,
+  ArrowLeft01Icon,
+  File01Icon,
   Login03Icon,
   Logout03Icon,
 } from "@hugeicons/core-free-icons";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { PageHeader } from "@/components/shared/page-header";
 import { AttendancePhoto } from "@/components/shared/attendance-photo";
-import { RecordedBadge } from "@/components/shared/badges";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { EmptyState } from "@/components/shared/empty-state";
+import { ErrorState } from "@/components/shared/error-state";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAttendanceDetail } from "@/features/attendance/hooks/use-attendance";
+import { isApiError, getErrorMessage } from "@/lib/api-error";
 import { formatJakartaTime, formatWorkDate } from "@/lib/date";
-import type { AttendanceRecord } from "@/types/models";
 
-/**
- * Read-only recap of one attendance record, opened from the history list.
- * Sits at the bottom on mobile and docks from the right on desktop.
- */
-export function AttendanceDetailSheet({
-  record,
-  open,
-  onOpenChange,
-}: {
-  record: AttendanceRecord | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const isMobile = useIsMobile();
+export function AttendanceDetailContent() {
+  const params = useParams<{ attendanceId: string }>();
+  const attendanceId =
+    typeof params.attendanceId === "string" ? params.attendanceId : undefined;
+  const query = useAttendanceDetail(attendanceId);
+
+  const record = query.data;
+
+  const backLink = (
+    <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
+      <Link href="/absensi">
+        <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={1.8} data-icon="inline-start" />
+        Kembali ke absensi
+      </Link>
+    </Button>
+  );
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={isMobile ? "bottom" : "right"}
-        className={
-          isMobile
-            ? "mx-auto max-h-[92svh] max-w-lg gap-0 rounded-t-3xl border-t px-0"
-            : "gap-0 px-0"
-        }
-      >
-        {record && (
-          <>
-            <SheetHeader className="pb-4 pr-14">
-              <SheetTitle className="flex items-center gap-2">
-                <span className="flex size-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <HugeiconsIcon icon={Clock01Icon} size={18} strokeWidth={1.8} />
-                </span>
-                Detail Absensi
-              </SheetTitle>
-              <SheetDescription>{formatWorkDate(record.workDate)}</SheetDescription>
-            </SheetHeader>
+    <div className="space-y-6">
+      {backLink}
 
-            <div className="flex-1 space-y-4 overflow-y-auto px-6 pb-6">
-              <div className="flex items-center gap-2">
-                <RecordedBadge />
-                <span className="text-xs text-muted-foreground">
-                  Waktu dicatat server (WIB)
-                </span>
-              </div>
+      {query.isPending ? (
+        <div className="w-full space-y-6 lg:max-w-[65%]">
+          <Skeleton className="h-16 w-64 rounded-xl" />
+          <Skeleton className="h-96 w-full rounded-2xl" />
+        </div>
+      ) : query.isError ? (
+        isApiError(query.error) && query.error.status === 404 ? (
+          <EmptyState
+            icon={File01Icon}
+            title="Catatan tidak ditemukan"
+            description="Catatan absensi ini mungkin sudah tidak tersedia."
+            action={
+              <Button asChild variant="outline" size="sm">
+                <Link href="/absensi">Kembali ke absensi</Link>
+              </Button>
+            }
+          />
+        ) : (
+          <ErrorState
+            title="Detail absensi tidak dapat dimuat"
+            description={getErrorMessage(query.error)}
+            onRetry={() => void query.refetch()}
+          />
+        )
+      ) : (
+        record && (
+          <div className="w-full space-y-6 lg:max-w-[65%]">
+            <PageHeader
+              title="Detail Absensi"
+              description={formatWorkDate(record.workDate)}
+            />
 
+            <Card className="gap-0 p-5 shadow-sm sm:p-6">
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-2xl bg-muted/60 p-3">
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -78,9 +87,7 @@ export function AttendanceDetailSheet({
                   </p>
                   <p className="mt-1 font-mono text-lg font-medium text-tabular">
                     {formatJakartaTime(record.checkInAt)}
-                    <span className="ml-1 text-xs font-normal text-muted-foreground">
-                      WIB
-                    </span>
+                    <span className="ml-1 text-xs font-normal text-muted-foreground">WIB</span>
                   </p>
                 </div>
                 <div className="rounded-2xl bg-muted/60 p-3">
@@ -101,12 +108,12 @@ export function AttendanceDetailSheet({
                       </span>
                     </p>
                   ) : (
-                    <p className="mt-1.5 text-sm text-muted-foreground">-</p>
+                    <p className="mt-1.5 text-sm text-muted-foreground">—</p>
                   )}
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <figure className="space-y-1.5">
                   <figcaption className="text-xs font-medium text-muted-foreground">
                     Bukti masuk
@@ -130,42 +137,25 @@ export function AttendanceDetailSheet({
               </div>
 
               {(record.note || record.checkOutNote) && (
-                <div className="space-y-1.5 rounded-xl bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">
+                <div className="mt-4 space-y-1.5 rounded-xl bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">
                   {record.note && (
                     <p>
-                      <span className="font-medium text-foreground">
-                        Keterangan masuk:
-                      </span>{" "}
+                      <span className="font-medium text-foreground">Keterangan masuk:</span>{" "}
                       {record.note}
                     </p>
                   )}
                   {record.checkOutNote && (
                     <p>
-                      <span className="font-medium text-foreground">
-                        Keterangan keluar:
-                      </span>{" "}
+                      <span className="font-medium text-foreground">Keterangan keluar:</span>{" "}
                       {record.checkOutNote}
                     </p>
                   )}
                 </div>
               )}
-
-              <div className="flex items-start gap-2 rounded-xl bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">
-                <HugeiconsIcon
-                  icon={InformationCircleIcon}
-                  size={16}
-                  strokeWidth={1.8}
-                  className="mt-0.5 shrink-0"
-                />
-                <p>
-                  Rekap ini sama dengan yang dilihat HR pada menu Absensi
-                  harian.
-                </p>
-              </div>
-            </div>
-          </>
-        )}
-      </SheetContent>
-    </Sheet>
+            </Card>
+          </div>
+        )
+      )}
+    </div>
   );
 }

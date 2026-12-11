@@ -100,7 +100,6 @@ export function TodayClockCard({
         </div>
       </div>
 
-      {/* The reference's gray panel — narrates today's attendance state. */}
       <div className="mt-4 rounded-2xl bg-muted/60 px-4 py-5 text-center">
         <TodayStatusLine record={record} phase={phase} />
       </div>
