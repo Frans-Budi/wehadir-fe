@@ -31,7 +31,11 @@
 └── /register/otp
 
 (employee)/               RequireRole(employee) + EmployeeLayout
-└── /check-in
+├── /check-in
+├── /absensi               Clock in/out + personal attendance history
+├── /absensi/[id]          Personal attendance record detail (times + photos)
+├── /leaves                Personal leave & permit requests
+└── /profile               Employee account profile
 
 /admin/                   RequireRole(hr_admin) + AdminLayout
 ├── (index)               Redirect alias → /admin/dashboard
@@ -99,9 +103,12 @@ src/
 │   │       └── otp/page.tsx
 │   ├── (employee)/
 │   │   ├── layout.tsx            RequireRole(employee) + EmployeeLayout
-│   │   └── check-in/
-│   │       ├── page.tsx
-│   │       └── _components/      CheckInContent, PhotoUploader, receipt
+│   │   ├── absensi/
+│   │   │   ├── page.tsx          clock in/out + personal history
+│   │   │   ├── [attendanceId]/page.tsx  record detail (times + photos)
+│   │   │   └── _components/      today card, history, clock/correction sheets
+│   │   ├── leaves/               personal requests + status tabs
+│   │   └── profile/              account profile form
 │   ├── admin/
 │   │   ├── layout.tsx            RequireRole(hr_admin) + AdminLayout
 │   │   ├── page.tsx              Dashboard rollup + recent activity

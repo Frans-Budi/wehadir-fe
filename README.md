@@ -84,6 +84,7 @@ Kontrak API yang diharapkan (dipakai oleh mode mock dan mode real):
 | `GET` | `/api/attendance/:id/photo-url` | HR atau pemilik |
 | `GET` | `/api/attendance/daily-summary?date=` | HR — rekap hadir/terlambat/belum hadir/cuti satu hari |
 | `GET` | `/api/leaves` | HR — daftar cuti & izin + ringkasan status |
+| `POST` | `/api/leaves` | Karyawan — ajukan cuti/izin/sakit (harian atau per jam + lampiran) |
 | `GET` | `/api/leaves/:id` | HR atau pemilik — detail satu pengajuan |
 | `PATCH` | `/api/leaves/:id` | HR — setujui/tolak pengajuan menunggu |
 | `GET` / `PATCH` | `/api/company` | HR — nama & alamat perusahaan |
@@ -100,6 +101,8 @@ Cookie sesi, validasi peran, dan URL foto bertanda tangan tetap menjadi tanggung
 | `/register` | Publik | Daftar perusahaan + akun pemilik | `GuestOnly` |
 | `/register/otp` | Publik | Verifikasi 4 digit kode email | `GuestOnly` |
 | `/check-in` | Karyawan | Status hari ini + form check-in | `RequireRole("employee")` |
+| `/absensi` | Karyawan | Clock in/out + riwayat absensi pribadi | `RequireRole("employee")` |
+| `/absensi/:attendanceId` | Karyawan | Detail jam masuk/keluar + bukti foto milik sendiri | Karyawan (pemilik) |
 | `/admin/dashboard` | HR | Dashboard ringkasan + aktivitas absensi terbaru | `RequireRole("hr_admin")` |
 | `/admin/employees` | HR | Daftar karyawan, tambah via Sheet | HR |
 | `/admin/employees/:employeeId` | HR | Detail karyawan: form update + hapus permanen (slug = ID unik) | HR |
@@ -199,10 +202,12 @@ Aturan singkat:
 - Login dengan React Hook Form + Zod, quick-fill akun demo, tampil/sembunyikan password.
 - Identitas visual memakai logo dari `public/logo.svg` (mark inline `BrandMark`) dengan favicon navy/emerald; token warna ada di `src/app/globals.css` — primary navy `#19335A`, secondary emerald `#14B87A`.
 - Check-in: validasi JPG/PNG maksimal 5 MB, drag-and-drop, pratinjau, progress state, error 409 untuk check-in ganda, dan receipt dengan waktu server WIB.
+- Riwayat absensi karyawan: tanggal, jam masuk/keluar, dan tautan "Detail ›" ke halaman `/absensi/:attendanceId` (jam, foto bukti, keterangan) yang lebarnya penuh di mobile dan dibatasi 65% di desktop.
 - HR karyawan: pencarian debounce, filter status, pagination server, Sheet tambah karyawan dengan error field dari API, status aktif/nonaktif di form detail, dan hapus permanen dengan konfirmasi.
 - HR absensi: tampilan harian per tanggal di URL, rekap Hadir/Terlambat/Belum Hadir/Perlu Approval, dan daftar masuk/keluar dengan tautan detail read-only. Tombol kembali memakai parameter `?from=` yang divalidasi.
 - Dashboard HR: kartu ringkasan harian (Karyawan Aktif, Hadir, Terlambat, Sedang Cuti) yang dapat diklik menuju halamannya, plus kartu "Aktivitas Absensi Terbaru".
 - Cuti & Izin: filter tab status (Menunggu/Disetujui/Ditolak/Semua) dengan hitungan, kartu pengajuan, halaman detail terpisah (`/admin/leaves/:leaveId`), dan keputusan Setujui/Tolak untuk pengajuan menunggu. Tombol kembali memakai parameter `?from=` yang divalidasi.
+- Form pengajuan karyawan: Jenis Cuti (Sakit/Izin/Cuti), Tipe Cuti (Hari/Jam), tanggal atau rentang jam, alasan, dan dokumen pendukung berupa gambar. Lampiran disimpan sebagai data URL terkompresi di mock; backend nyata harus memakai object storage + signed URL.
 - Pengaturan perusahaan: ubah nama (wajib) dan alamat; perubahan nama langsung memperbarui sidebar dan header. Profil akun: ubah nama; email read-only pada demo.
 - Sesi kedaluwarsa: `401` dari endpoint terproteksi memicu event global; `AuthProvider` membersihkan cache dan guard mengembalikan pengguna ke login.
 - Refresh halaman terautentikasi tidak menampilkan full-page loader: `AuthProvider` menulis snapshot user terakhir (atau `anonymous`) ke cookie `absensi-wfh-auth-snapshot`; root layout dan halaman auth memakainya sebagai hint render awal, lalu `/api/auth/me` tetap memvalidasi ulang. Cookie ini bukan pengganti sesi. Konsekuensinya route dirender on-demand, bukan static prerender.
