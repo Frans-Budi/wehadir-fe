@@ -4,6 +4,12 @@ export interface Company {
   id: string
   name: string
   address: string | null
+  /** "HH:mm" in Asia/Jakarta. */
+  workStartTime: string
+  /** "HH:mm" in Asia/Jakarta; must be after `workStartTime`. */
+  workEndTime: string
+  /** Extra minutes after `workStartTime` before a check-in is late; null = no tolerance. */
+  lateToleranceMinutes: number | null
   createdAt: string
 }
 

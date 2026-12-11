@@ -78,7 +78,7 @@ Reading the cookie in the root layout makes the route tree dynamic (`ƒ` in `nex
 
 ### Deferred routes
 
-`/history` (employee's own attendance history), `/profile` (employee profile), `/admin/reports`, check-out, and export are intentionally outside this demo. Extensions beyond the PRD (leave management, HR manual attendance input, dashboard rollup, company/profile settings) were requested by the product owner on top of PRD v0.2 and are documented in the README contract table; the real backend must add them for `real` mode. The "Terlambat" counter uses a demo rule (check-in after 09:00 Asia/Jakarta, `features/attendance/lib/status.ts`) because the work-hour policy is still PRD open question O3.
+`/history` (employee's own attendance history), `/profile` (employee profile), `/admin/reports`, check-out, and export are intentionally outside this demo. Extensions beyond the PRD (leave management, HR manual attendance input, dashboard rollup, company/profile settings) were requested by the product owner on top of PRD v0.2 and are documented in the README contract table; the real backend must add them for `real` mode. The "Terlambat" counter follows the company's operational settings (`workStartTime`, `lateToleranceMinutes`) from `/admin/settings` → tab Operasional, resolved by `features/attendance/lib/status.ts`.
 
 ## Folder Layout
 
@@ -125,7 +125,7 @@ src/
 │   │   │   └── _components/      list, cards, detail + approve/reject
 │   │   ├── settings/
 │   │   │   ├── page.tsx
-│   │   │   └── _components/      company settings form
+│   │   │   └── _components/      profil + operasional (jam kerja) tabs
 │   │   └── profile/
 │   │       ├── page.tsx
 │   │       └── _components/      account profile form

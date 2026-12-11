@@ -12,18 +12,26 @@ import { ErrorState } from "@/components/shared/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useDailySummary } from "@/features/attendance/hooks/use-attendance";
-import { WORKDAY_START_LABEL } from "@/features/attendance/lib/status";
+import { getWorkPolicy } from "@/features/attendance/lib/status";
+import { useCompany } from "@/features/company/hooks/use-company";
 import { getErrorMessage } from "@/lib/api-error";
 import { getJakartaGreeting, getJakartaDateString, getJakartaTodayLabel } from "@/lib/date";
+import { formatTimeLabel } from "@/lib/work-time";
 import { RecentActivityCard } from "./recent-activity-card";
 
 export function DashboardContent() {
   const { user } = useAuth();
   const today = getJakartaTodayLabel();
   const summaryQuery = useDailySummary(getJakartaDateString());
+  const companyQuery = useCompany();
 
   const firstName = (user?.name ?? "").trim().split(/\s+/)[0] ?? "";
   const summary = summaryQuery.data;
+  const policy = getWorkPolicy(companyQuery.data);
+  const lateRuleHint =
+    policy.lateToleranceMinutes && policy.lateToleranceMinutes > 0
+      ? `Check-in setelah ${formatTimeLabel(policy.workStartTime)} WIB + ${policy.lateToleranceMinutes} menit`
+      : `Check-in setelah ${formatTimeLabel(policy.workStartTime)} WIB`;
   const presencePercent =
     summary && summary.activeEmployees > 0
       ? Math.round((summary.present / summary.activeEmployees) * 100)
@@ -69,7 +77,7 @@ export function DashboardContent() {
           <StatCard
             label="Terlambat"
             value={summary.late}
-            hint={`Check-in setelah ${WORKDAY_START_LABEL}`}
+            hint={lateRuleHint}
             icon={Clock01Icon}
             tone="warning"
             href="/admin/attendance"

@@ -11,7 +11,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getAttendanceDayStatus } from "@/features/attendance/lib/status";
+import {
+  getAttendanceDayStatus,
+  getClockInWindow,
+  getClockOutWindow,
+  getJakartaNowMinutes,
+  getWorkPolicy,
+  type WorkPolicy,
+} from "@/features/attendance/lib/status";
+import { useCompany } from "@/features/company/hooks/use-company";
 import { useNow } from "@/hooks/use-clock";
 import {
   formatJakartaTime,
@@ -20,6 +28,7 @@ import {
   getJakartaDateLabel,
   getJakartaWeekdayLabel,
 } from "@/lib/date";
+import { formatMinutesLabel } from "@/lib/work-time";
 import type { AttendanceRecord } from "@/types/models";
 
 type ClockPhase = "not_in" | "waiting_out" | "complete";
@@ -51,6 +60,8 @@ export function TodayClockCard({
   onLupaAbsen: () => void;
 }) {
   const now = useNow();
+  const companyQuery = useCompany();
+  const policy = getWorkPolicy(companyQuery.data);
 
   if (isPending) {
     return <Skeleton className="h-96 w-full rounded-3xl" />;
@@ -59,6 +70,34 @@ export function TodayClockCard({
   const phase = getClockPhase(record);
   const hasCheckedIn = phase !== "not_in";
   const hasCheckedOut = phase === "complete";
+
+  const nowMinutes = now ? getJakartaNowMinutes(now) : null;
+  const clockInWindow = getClockInWindow(policy);
+  const clockOutWindow = getClockOutWindow(policy);
+
+  const isBeforeClockIn =
+    !hasCheckedIn && nowMinutes !== null && nowMinutes < clockInWindow.opensAt;
+  const isBeforeClockOut =
+    hasCheckedIn &&
+    !hasCheckedOut &&
+    nowMinutes !== null &&
+    nowMinutes < clockOutWindow.opensAt;
+  const isAfterClockOut =
+    hasCheckedIn &&
+    !hasCheckedOut &&
+    nowMinutes !== null &&
+    nowMinutes > clockOutWindow.closesAt;
+  const clockActionDisabled =
+    isBeforeClockIn || isBeforeClockOut || isAfterClockOut;
+
+  let clockActionHint: string | null = null;
+  if (isBeforeClockIn) {
+    clockActionHint = `Clock in dibuka pukul ${formatMinutesLabel(clockInWindow.opensAt)} WIB.`;
+  } else if (isBeforeClockOut) {
+    clockActionHint = `Clock out dapat dilakukan mulai pukul ${formatMinutesLabel(clockOutWindow.opensAt)} WIB.`;
+  } else if (isAfterClockOut) {
+    clockActionHint = `Batas clock out pukul ${formatMinutesLabel(clockOutWindow.closesAt)} WIB sudah terlewat. Gunakan Lupa Absen bila perlu.`;
+  }
 
   const workDuration =
     record?.checkInAt && now
@@ -101,7 +140,10 @@ export function TodayClockCard({
       </div>
 
       <div className="mt-4 rounded-2xl bg-muted/60 px-4 py-5 text-center">
-        <TodayStatusLine record={record} phase={phase} />
+        <TodayStatusLine record={record} phase={phase} policy={policy} />
+        {clockActionHint && (
+          <p className="mt-1.5 text-xs text-muted-foreground">{clockActionHint}</p>
+        )}
       </div>
 
       {hasCheckedOut ? (
@@ -110,7 +152,12 @@ export function TodayClockCard({
           Absensi hari ini lengkap
         </Button>
       ) : (
-        <Button size="lg" onClick={hasCheckedIn ? onClockOut : onClockIn} className="mt-5 w-full">
+        <Button
+          size="lg"
+          onClick={hasCheckedIn ? onClockOut : onClockIn}
+          disabled={clockActionDisabled}
+          className="mt-5 w-full"
+        >
           <HugeiconsIcon
             icon={hasCheckedIn ? Logout03Icon : Login03Icon}
             strokeWidth={1.8}
@@ -138,9 +185,11 @@ export function TodayClockCard({
 function TodayStatusLine({
   record,
   phase,
+  policy,
 }: {
   record: AttendanceRecord | null;
   phase: ClockPhase;
+  policy: WorkPolicy;
 }) {
   if (phase === "not_in" || !record?.checkInAt) {
     return (
@@ -151,7 +200,7 @@ function TodayStatusLine({
   }
 
   if (phase === "waiting_out") {
-    const isLate = getAttendanceDayStatus(record) === "late";
+    const isLate = getAttendanceDayStatus(record, policy) === "late";
 
     return isLate ? (
       <p className="flex items-center justify-center gap-2 text-sm font-medium text-warning-foreground dark:text-warning">

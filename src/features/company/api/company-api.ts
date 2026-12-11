@@ -1,11 +1,18 @@
 import { api } from "@/lib/api-client"
 import type { Company } from "@/types/models"
-import type { CompanyFormValues } from "../schemas/company.schema"
+
+export interface UpdateCompanyInput {
+  name?: string
+  address?: string
+  workStartTime?: string
+  workEndTime?: string
+  lateToleranceMinutes?: number | null
+}
 
 export const companyApi = {
   get: () => api.get<Company>("/api/company"),
 
-  update: (input: CompanyFormValues) =>
+  update: (input: UpdateCompanyInput) =>
     api.patch<Company>("/api/company", input),
 }
 

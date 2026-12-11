@@ -87,7 +87,8 @@ Kontrak API yang diharapkan (dipakai oleh mode mock dan mode real):
 | `POST` | `/api/leaves` | Karyawan — ajukan cuti/izin/sakit (harian atau per jam + lampiran) |
 | `GET` | `/api/leaves/:id` | HR atau pemilik — detail satu pengajuan |
 | `PATCH` | `/api/leaves/:id` | HR — setujui/tolak pengajuan menunggu |
-| `GET` / `PATCH` | `/api/company` | HR — nama & alamat perusahaan |
+| `GET` | `/api/company` | Semua pengguna — profil + jam kerja perusahaan |
+| `PATCH` | `/api/company` | HR — ubah profil, jam kerja & toleransi keterlambatan |
 | `PATCH` | `/api/auth/profile` | Sesi aktif — ubah nama akun |
 
 Cookie sesi, validasi peran, dan URL foto bertanda tangan tetap menjadi tanggung jawab backend. Mock hanya meniru bentuk respons dan error.

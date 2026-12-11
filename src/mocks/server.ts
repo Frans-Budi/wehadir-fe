@@ -4,11 +4,25 @@ import {
   compressPhotoToDataUrl,
   validatePhotoFile,
 } from "@/features/attendance/lib/photo"
-import { getAttendanceDayStatus } from "@/features/attendance/lib/status"
+import {
+  getAttendanceDayStatus,
+  getClockInWindow,
+  getClockOutWindow,
+  getJakartaNowMinutes,
+  getWorkPolicy,
+} from "@/features/attendance/lib/status"
 import { LEAVE_STATUS_LABELS } from "@/features/leaves/lib/labels"
 import { ApiError } from "@/lib/api-error"
 import { getJakartaDateString } from "@/lib/date"
-import { sleep } from "@/lib/utils"
+import {
+  DEFAULT_WORK_END_TIME,
+  DEFAULT_WORK_START_TIME,
+  LATE_TOLERANCE_MAX_MINUTES,
+  formatMinutesLabel,
+  isValidWorkTime,
+  timeToMinutes,
+} from "@/lib/work-time"
+import { createUuid, sleep } from "@/lib/utils"
 import type {
   AttendanceCorrection,
   AttendanceRecord,
@@ -245,7 +259,7 @@ function handleRegister(
 
   const createdAt = new Date()
   const pending: PendingRegistration = {
-    id: `ver_${crypto.randomUUID()}`,
+    id: `ver_${createUuid()}`,
     companyName: input.companyName,
     companyAddress: input.companyAddress,
     name: input.name,
@@ -319,17 +333,20 @@ function handleVerifyEmail(db: MockDb, body: unknown): AuthResponse {
   }
 
   const timestamp = new Date().toISOString()
-  const companyId = `cmp_${crypto.randomUUID()}`
+  const companyId = `cmp_${createUuid()}`
 
   db.companies.push({
     id: companyId,
     name: pending.companyName,
     address: pending.companyAddress,
+    workStartTime: DEFAULT_WORK_START_TIME,
+    workEndTime: DEFAULT_WORK_END_TIME,
+    lateToleranceMinutes: null,
     createdAt: timestamp,
   })
 
   const user: MockUser = {
-    id: `usr_${crypto.randomUUID()}`,
+    id: `usr_${createUuid()}`,
     companyId,
     name: pending.name,
     email: pending.email,
@@ -445,7 +462,7 @@ function handleEmployeeCreate(
 
   const timestamp = new Date().toISOString()
   const employee: Employee = {
-    id: `emp_${crypto.randomUUID()}`,
+    id: `emp_${createUuid()}`,
     companyId: user.companyId,
     ...input,
     createdAt: timestamp,
@@ -576,12 +593,25 @@ async function handleCheckIn(db: MockDb, user: MockUser, body: unknown): Promise
     throw new ApiError(403, "EMPLOYEE_INACTIVE", "Akun karyawan tidak aktif.")
   }
 
+  const company = db.companies.find((item) => item.id === user.companyId)
+  const checkInWindow = getClockInWindow(getWorkPolicy(company))
+  const nowMinutes = getJakartaNowMinutes()
+
+  if (nowMinutes < checkInWindow.opensAt) {
+    throw new ApiError(
+      400,
+      "CLOCK_IN_TOO_EARLY",
+      `Clock in baru dibuka pukul ${formatMinutesLabel(checkInWindow.opensAt)} WIB.`,
+      { opensAt: checkInWindow.opensAt },
+    )
+  }
+
   const note = String(body.get("note") ?? "").trim()
 
   const photoUrl = await compressPhotoToDataUrl(photo)
   const photoSize = Math.round((photoUrl.length * 3) / 4)
   const record: AttendanceRecord = {
-    id: `att_${crypto.randomUUID()}`,
+    id: `att_${createUuid()}`,
     employeeId: employee.id,
     employeeCode: employee.id,
     employeeName: employee.fullName,
@@ -644,6 +674,28 @@ async function handleCheckOut(db: MockDb, user: MockUser, body: unknown): Promis
       "CHECK_OUT_ALREADY_EXISTS",
       "Anda sudah clock out hari ini.",
       { workDate },
+    )
+  }
+
+  const company = db.companies.find((item) => item.id === user.companyId)
+  const clockOutWindow = getClockOutWindow(getWorkPolicy(company))
+  const nowMinutes = getJakartaNowMinutes()
+
+  if (nowMinutes < clockOutWindow.opensAt) {
+    throw new ApiError(
+      400,
+      "CLOCK_OUT_TOO_EARLY",
+      `Clock out baru dapat dilakukan mulai pukul ${formatMinutesLabel(clockOutWindow.opensAt)} WIB.`,
+      { opensAt: clockOutWindow.opensAt },
+    )
+  }
+
+  if (nowMinutes > clockOutWindow.closesAt) {
+    throw new ApiError(
+      400,
+      "CLOCK_OUT_TOO_LATE",
+      `Batas clock out pukul ${formatMinutesLabel(clockOutWindow.closesAt)} WIB sudah terlewat. Ajukan Lupa Absen bila perlu.`,
+      { closesAt: clockOutWindow.closesAt },
     )
   }
 
@@ -732,10 +784,12 @@ function handleDailySummary(
     (record) => record.workDate === date,
   )
 
+  const company = db.companies.find((item) => item.id === user.companyId)
+
   let present = 0
   let late = 0
   for (const record of records) {
-    if (getAttendanceDayStatus(record) === "late") late += 1
+    if (getAttendanceDayStatus(record, company) === "late") late += 1
     else present += 1
   }
 
@@ -941,7 +995,7 @@ function handleLeaveCreate(db: MockDb, user: MockUser, body: unknown): LeaveRequ
   }
 
   const leave: LeaveRequest = {
-    id: `lv_${crypto.randomUUID()}`,
+    id: `lv_${createUuid()}`,
     employeeId: employee.id,
     employeeCode: employee.id,
     employeeName: employee.fullName,
@@ -1034,7 +1088,7 @@ function handleCorrectionCreate(
   }
 
   const correction: AttendanceCorrection = {
-    id: `cor_${crypto.randomUUID()}`,
+    id: `cor_${createUuid()}`,
     employeeId: employee.id,
     employeeCode: employee.id,
     employeeName: employee.fullName,
@@ -1139,18 +1193,18 @@ function handleCompanyGet(db: MockDb, user: MockUser): Company {
 function handleCompanyUpdate(db: MockDb, user: MockUser, body: unknown): Company {
   requireRole(user, "hr_admin")
 
-  const input = readBody<{ name?: string; address?: string }>(body)
-  const name = String(input.name ?? "").trim()
-  const address = String(input.address ?? "").trim()
-
-  if (!name) {
-    throw new ApiError(400, "VALIDATION_ERROR", "Nama perusahaan wajib diisi.", {
-      field: "name",
-    })
-  }
+  const input = readBody<{
+    name?: string
+    address?: string
+    workStartTime?: string
+    workEndTime?: string
+    lateToleranceMinutes?: number | string | null
+  }>(body)
 
   const index = db.companies.findIndex((item) => item.id === user.companyId)
-  if (index === -1) {
+  const current = db.companies[index]
+
+  if (!current) {
     throw new ApiError(
       404,
       "COMPANY_NOT_FOUND",
@@ -1158,10 +1212,95 @@ function handleCompanyUpdate(db: MockDb, user: MockUser, body: unknown): Company
     )
   }
 
+  let name = current.name
+  let address = current.address
+  let workStartTime = current.workStartTime ?? DEFAULT_WORK_START_TIME
+  let workEndTime = current.workEndTime ?? DEFAULT_WORK_END_TIME
+  let lateToleranceMinutes = current.lateToleranceMinutes ?? null
+
+  if (input.name !== undefined) {
+    name = String(input.name ?? "").trim()
+    if (!name) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Nama perusahaan wajib diisi.", {
+        field: "name",
+      })
+    }
+    if (name.length > 120) {
+      throw new ApiError(
+        400,
+        "VALIDATION_ERROR",
+        "Nama perusahaan maksimal 120 karakter.",
+        { field: "name" },
+      )
+    }
+  }
+
+  if (input.address !== undefined) {
+    address = String(input.address ?? "").trim() || null
+    if (address && address.length > 400) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Alamat maksimal 400 karakter.", {
+        field: "address",
+      })
+    }
+  }
+
+  if (input.workStartTime !== undefined) {
+    const value = String(input.workStartTime ?? "").trim()
+    if (!isValidWorkTime(value)) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Jam masuk tidak valid.", {
+        field: "workStartTime",
+      })
+    }
+    workStartTime = value
+  }
+
+  if (input.workEndTime !== undefined) {
+    const value = String(input.workEndTime ?? "").trim()
+    if (!isValidWorkTime(value)) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Jam keluar tidak valid.", {
+        field: "workEndTime",
+      })
+    }
+    workEndTime = value
+  }
+
+  if (timeToMinutes(workEndTime) <= timeToMinutes(workStartTime)) {
+    throw new ApiError(
+      400,
+      "VALIDATION_ERROR",
+      "Jam keluar harus setelah jam masuk.",
+      { field: "workEndTime" },
+    )
+  }
+
+  if (input.lateToleranceMinutes !== undefined) {
+    if (input.lateToleranceMinutes === null || input.lateToleranceMinutes === "") {
+      lateToleranceMinutes = null
+    } else {
+      const value = Number(input.lateToleranceMinutes)
+      if (
+        !Number.isInteger(value) ||
+        value < 0 ||
+        value > LATE_TOLERANCE_MAX_MINUTES
+      ) {
+        throw new ApiError(
+          400,
+          "VALIDATION_ERROR",
+          `Toleransi terlambat harus 0–${LATE_TOLERANCE_MAX_MINUTES} menit.`,
+          { field: "lateToleranceMinutes" },
+        )
+      }
+      lateToleranceMinutes = value
+    }
+  }
+
   const updated: Company = {
-    ...db.companies[index],
+    ...current,
     name,
-    address: address || null,
+    address,
+    workStartTime,
+    workEndTime,
+    lateToleranceMinutes,
   }
 
   db.companies[index] = updated
@@ -1362,7 +1501,8 @@ export async function handleMockRequest<T>(
   }
 
   if (pathname === "/api/company" && method === "GET") {
-    requireRole(user, "hr_admin")
+    // Employees need the work-hours policy to render clock windows and the
+    // late/on-time status; only updates stay restricted to HR.
     return handleCompanyGet(db, user) as T
   }
 

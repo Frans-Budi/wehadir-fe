@@ -5,6 +5,8 @@ import {
   getJakartaDateString,
   getPreviousWorkdays,
 } from "@/lib/date"
+import { DEFAULT_WORK_END_TIME, DEFAULT_WORK_START_TIME } from "@/lib/work-time"
+import { createUuid } from "@/lib/utils"
 import type {
   AttendanceCorrection,
   AttendanceRecord,
@@ -15,14 +17,15 @@ import type {
   Role,
 } from "@/types/models"
 
-const DB_STORAGE_KEY = "absensi-wfh:mock-db:v6"
+const DB_STORAGE_KEY = "absensi-wfh:mock-db:v7"
 /** Older keys; read once to migrate existing demo data without losing it. */
 const LEGACY_DB_KEYS = [
+  "absensi-wfh:mock-db:v6",
   "absensi-wfh:mock-db:v5",
   "absensi-wfh:mock-db:v4",
 ] as const
 const SESSION_STORAGE_KEY = "absensi-wfh:mock-session:v1"
-const DB_VERSION = 6
+const DB_VERSION = 7
 
 export interface MockUser {
   id: string
@@ -145,6 +148,9 @@ function createSeedDb(): MockDb {
       id: "cmp_demo",
       name: "PT Nusantara Digital",
       address: "Jl. Jend. Sudirman Kav. 52-53, Jakarta Selatan",
+      workStartTime: DEFAULT_WORK_START_TIME,
+      workEndTime: DEFAULT_WORK_END_TIME,
+      lateToleranceMinutes: null,
       createdAt: "2026-01-02T02:00:00.000Z",
     },
   ]
@@ -304,7 +310,8 @@ function createSeedDb(): MockDb {
       employeeCode: rina.id,
       employeeName: rina.fullName,
       workDate: today,
-      checkInAt: new Date(`${today}T00:52:00.000Z`).toISOString(),
+      // 08:12 WIB — inside the default 08:00 clock-in window and on time.
+      checkInAt: new Date(`${today}T01:12:00.000Z`).toISOString(),
       // Still working — clock-out stays null so the employee flow can test it.
       checkOutAt: null,
       photoUrl: photo.url,
@@ -352,7 +359,7 @@ function createSeedCorrections(employees: Employee[]): AttendanceCorrection[] {
     ).toISOString()
 
     corrections.push({
-      id: `cor_${crypto.randomUUID()}`,
+      id: `cor_${createUuid()}`,
       employeeId: employee.id,
         employeeCode: employee.id,
       employeeName: employee.fullName,
@@ -515,6 +522,16 @@ function persist(db: MockDb): void {
   }
 }
 
+/** Older companies predate the operational work-hours settings. */
+function normalizeCompany(company: Company): Company {
+  return {
+    ...company,
+    workStartTime: company.workStartTime ?? DEFAULT_WORK_START_TIME,
+    workEndTime: company.workEndTime ?? DEFAULT_WORK_END_TIME,
+    lateToleranceMinutes: company.lateToleranceMinutes ?? null,
+  }
+}
+
 /** Normalize leave records written before hour-based leave existed. */
 function normalizeLeave(leave: LeaveRequest): LeaveRequest {
   const durationType = leave.durationType === "hour" ? "hour" : "day"
@@ -547,9 +564,12 @@ function migrateLegacyDb(parsed: MockDb): MockDb {
     ? parsed.corrections
     : createSeedCorrections(parsed.employees ?? [])
 
+  const companies = (parsed.companies ?? []).map(normalizeCompany)
+
   return {
     ...parsed,
     version: DB_VERSION,
+    companies,
     attendance,
     leaves,
     corrections,
