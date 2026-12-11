@@ -113,7 +113,7 @@ export function LupaAbsenSheet({
             </SheetDescription>
           </SheetHeader>
 
-          <div className="flex-1 space-y-4 overflow-y-auto px-6 pb-2">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-6 pb-2">
             {formError && (
               <Alert variant="destructive">
                 <HugeiconsIcon icon={Alert02Icon} strokeWidth={1.8} />

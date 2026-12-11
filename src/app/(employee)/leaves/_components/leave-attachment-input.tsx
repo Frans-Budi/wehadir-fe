@@ -6,8 +6,10 @@ import {
   Camera01Icon,
   Delete02Icon,
   Image01Icon,
+  ImageUpload01Icon,
 } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
+import { useIsCoarsePointer, useIsMobile } from "@/hooks/use-mobile";
 import { validatePhotoFile } from "@/lib/image";
 import { CameraCaptureDialog } from "@/components/shared/camera-capture-dialog";
 
@@ -22,9 +24,12 @@ export function LeaveAttachmentInput({
   onChange: (file: File | null, preview: string | null) => void;
   disabled?: boolean;
 }) {
-  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isMobile = useIsMobile();
+  const isCoarsePointer = useIsCoarsePointer();
+  const useNativePicker = isMobile || isCoarsePointer;
 
   function acceptFile(selected: File) {
     const validation = validatePhotoFile(selected);
@@ -52,11 +57,13 @@ export function LeaveAttachmentInput({
   return (
     <div className="space-y-2">
       <input
-        ref={galleryInputRef}
+        ref={fileInputRef}
         type="file"
         accept="image/jpeg,image/png"
         className="sr-only"
-        aria-label="Pilih gambar dari galeri"
+        aria-label={
+          useNativePicker ? "Unggah foto dokumen pendukung" : "Pilih gambar dari galeri"
+        }
         disabled={disabled}
         onChange={handleGalleryChange}
       />
@@ -80,7 +87,7 @@ export function LeaveAttachmentInput({
               variant="outline"
               size="sm"
               disabled={disabled}
-              onClick={() => galleryInputRef.current?.click()}
+              onClick={() => fileInputRef.current?.click()}
             >
               Ganti
             </Button>
@@ -101,6 +108,22 @@ export function LeaveAttachmentInput({
             </Button>
           </div>
         </div>
+      ) : useNativePicker ? (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={disabled}
+          onClick={() => fileInputRef.current?.click()}
+          className="h-auto w-full flex-col gap-2 rounded-2xl border-dashed py-5"
+        >
+          <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <HugeiconsIcon icon={ImageUpload01Icon} size={20} strokeWidth={1.8} />
+          </span>
+          <span className="text-sm font-medium">Unggah Foto</span>
+          <span className="text-xs font-normal text-muted-foreground">
+            Ambil dari kamera atau galeri
+          </span>
+        </Button>
       ) : (
         <div className="grid grid-cols-2 gap-2">
           <Button
@@ -119,7 +142,7 @@ export function LeaveAttachmentInput({
             type="button"
             variant="outline"
             disabled={disabled}
-            onClick={() => galleryInputRef.current?.click()}
+            onClick={() => fileInputRef.current?.click()}
             className="h-auto flex-col gap-2 rounded-2xl border-dashed py-4"
           >
             <span className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
@@ -140,7 +163,7 @@ export function LeaveAttachmentInput({
         open={cameraOpen}
         onOpenChange={setCameraOpen}
         onCapture={acceptFile}
-        onFallbackToGallery={() => galleryInputRef.current?.click()}
+        onFallbackToGallery={() => fileInputRef.current?.click()}
       />
     </div>
   );

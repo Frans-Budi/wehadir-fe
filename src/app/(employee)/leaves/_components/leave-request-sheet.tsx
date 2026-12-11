@@ -136,9 +136,7 @@ export function LeaveRequestSheet({
         attachmentUrl,
       });
 
-      toast.success(
-        `${LEAVE_TYPE_LABELS[leave.type]} terkirim. Menunggu persetujuan HR.`,
-      );
+      toast.success(`${LEAVE_TYPE_LABELS[leave.type]} terkirim. Menunggu persetujuan HR.`);
       onOpenChange(false);
     } catch (error) {
       const field = getErrorField(error);
@@ -173,7 +171,7 @@ export function LeaveRequestSheet({
             <SheetDescription>Ajukan cuti tahunan, izin, atau sakit.</SheetDescription>
           </SheetHeader>
 
-          <div className="flex-1 space-y-4 overflow-y-auto px-6 pb-2">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-6 pb-2">
             {formError && (
               <Alert variant="destructive">
                 <HugeiconsIcon icon={Alert02Icon} strokeWidth={1.8} />
@@ -348,8 +346,7 @@ export function LeaveRequestSheet({
                         disabled={isPending}
                         className={cn(
                           "w-full",
-                          form.formState.errors.endDate &&
-                            "border-destructive ring-destructive/20",
+                          form.formState.errors.endDate && "border-destructive ring-destructive/20",
                         )}
                       />
                     )}
