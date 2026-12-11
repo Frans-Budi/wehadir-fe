@@ -40,9 +40,6 @@ export function ProfileContent() {
     },
   });
 
-  // `values` keeps the form synced with the cached user: it pre-fills on
-  // mount and refreshes after a successful save, without an effect + reset
-  // (which races field registration when the user is already available).
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     values: { name: user?.name ?? "" },
@@ -73,97 +70,77 @@ export function ProfileContent() {
   const isPending = updateMutation.isPending;
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         title="Profil Akun"
-        description="Kelola data akun karyawan dan lihat informasi keterhubungan akunmu."
+        description="Kelola data akun karyawanmu."
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Card className="w-full gap-0 p-5 shadow-sm sm:p-6">
-          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-5">
-            {formError && (
-              <Alert variant="destructive">
-                <HugeiconsIcon icon={Alert02Icon} strokeWidth={1.8} />
-                <AlertTitle>Profil tidak tersimpan</AlertTitle>
-                <AlertDescription>{formError}</AlertDescription>
-              </Alert>
-            )}
+      <Card className="w-full gap-0 p-5 shadow-sm sm:p-6 lg:max-w-[65%]">
+        <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-5">
+          {formError && (
+            <Alert variant="destructive">
+              <HugeiconsIcon icon={Alert02Icon} strokeWidth={1.8} />
+              <AlertTitle>Profil tidak tersimpan</AlertTitle>
+              <AlertDescription>{formError}</AlertDescription>
+            </Alert>
+          )}
 
-            <div className="flex items-center gap-4">
-              <span
-                className="flex size-14 shrink-0 items-center justify-center rounded-2xl text-lg font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] bg-[linear-gradient(145deg,#19335a_0%,#0e6b50_100%)]"
-                aria-hidden="true"
-              >
-                {getInitials(user.name)}
-              </span>
-              <div className="min-w-0">
-                <p className="truncate font-semibold">{user.name}</p>
-                <p className="truncate text-sm text-muted-foreground">{user.email}</p>
-                <p className="mt-0.5 text-xs text-brand-emerald">Karyawan</p>
-              </div>
+          <div className="flex items-center gap-4">
+            <span
+              className="flex size-14 shrink-0 items-center justify-center rounded-2xl text-lg font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] bg-[linear-gradient(145deg,#19335a_0%,#0e6b50_100%)]"
+              aria-hidden="true"
+            >
+              {getInitials(user.name)}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate font-semibold">{user.name}</p>
+              <p className="truncate text-sm text-muted-foreground">{user.email}</p>
+              <p className="mt-0.5 text-xs text-brand-emerald">Karyawan</p>
             </div>
+          </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field data-invalid={Boolean(form.formState.errors.name)}>
-                <FieldLabel htmlFor="profileName">
-                  Nama{" "}
-                  <span aria-hidden="true" className="text-destructive">
-                    *
-                  </span>
-                </FieldLabel>
-                <Input
-                  id="profileName"
-                  autoComplete="name"
-                  disabled={isPending}
-                  aria-invalid={Boolean(form.formState.errors.name)}
-                  {...form.register("name")}
-                />
-                <FieldError errors={[form.formState.errors.name]} />
-              </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field data-invalid={Boolean(form.formState.errors.name)}>
+              <FieldLabel htmlFor="profileName">
+                Nama{" "}
+                <span aria-hidden="true" className="text-destructive">
+                  *
+                </span>
+              </FieldLabel>
+              <Input
+                id="profileName"
+                autoComplete="name"
+                disabled={isPending}
+                aria-invalid={Boolean(form.formState.errors.name)}
+                {...form.register("name")}
+              />
+              <FieldError errors={[form.formState.errors.name]} />
+            </Field>
 
-              <Field>
-                <FieldLabel htmlFor="profileEmail">Email</FieldLabel>
-                <Input
-                  id="profileEmail"
-                  value={user.email}
-                  disabled
-                  readOnly
-                  className={cn("text-muted-foreground")}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Email tidak dapat diubah pada demo ini.
-                </p>
-              </Field>
-            </div>
+            <Field>
+              <FieldLabel htmlFor="profileEmail">Email</FieldLabel>
+              <Input
+                id="profileEmail"
+                value={user.email}
+                disabled
+                readOnly
+                className={cn("text-muted-foreground")}
+              />
+              <p className="text-xs text-muted-foreground">
+                Email tidak dapat diubah pada demo ini.
+              </p>
+            </Field>
+          </div>
 
-            <div className="flex justify-end">
-              <Button type="submit" disabled={isPending}>
-                {isPending && <Spinner className="size-4" />}
-                Simpan
-              </Button>
-            </div>
-          </form>
-        </Card>
-
-        <Card className="gap-0 p-5 shadow-sm sm:p-6">
-          <h2 className="font-semibold tracking-tight">Informasi Karyawan</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Data ini dihubungkan oleh admin dan muncul pada catatan absensimu.
-          </p>
-
-          <dl className="mt-4 divide-y text-sm">
-            <div className="flex items-start justify-between gap-4 py-2.5">
-              <dt className="text-muted-foreground">Perusahaan</dt>
-              <dd className="text-right font-medium">{user.companyName ?? "—"}</dd>
-            </div>
-            <div className="flex items-start justify-between gap-4 py-2.5">
-              <dt className="text-muted-foreground">Peran</dt>
-              <dd className="text-right">Karyawan</dd>
-            </div>
-          </dl>
-        </Card>
-      </div>
+          <div className="flex justify-end">
+            <Button type="submit" disabled={isPending}>
+              {isPending && <Spinner className="size-4" />}
+              Simpan
+            </Button>
+          </div>
+        </form>
+      </Card>
     </div>
   );
 }

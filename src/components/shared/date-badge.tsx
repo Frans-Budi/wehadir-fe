@@ -22,7 +22,7 @@ export function DateBadge({
   return (
     <div
       className={cn(
-        "flex w-12 shrink-0 flex-col items-center justify-center rounded-xl py-2",
+        "flex w-12 shrink-0 flex-col items-center justify-center rounded-lg py-2",
         tone === "primary" ? "bg-primary/10 text-primary" : "bg-muted text-foreground",
         className,
       )}

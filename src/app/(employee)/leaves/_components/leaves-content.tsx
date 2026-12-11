@@ -3,12 +3,14 @@
 import type { Route } from "next";
 import { useCallback, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
   ArrowLeft01Icon,
   ArrowRight01Icon,
   CalendarOffIcon,
-  FilterIcon,
+  CancelCircleIcon,
+  CheckmarkCircle02Icon,
+  Clock01Icon,
 } from "@hugeicons/core-free-icons";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -31,6 +33,32 @@ const STATUS_TABS = [
   value: LeaveStatus | "all";
   label: string;
 }>;
+
+const EMPTY_COPY: Record<
+  LeaveStatus | "all",
+  { icon: IconSvgElement; title: string; description: string }
+> = {
+  pending: {
+    icon: Clock01Icon,
+    title: "Tidak ada pengajuan yang menunggu",
+    description: "Pengajuan yang masih diproses HR akan muncul di sini.",
+  },
+  approved: {
+    icon: CheckmarkCircle02Icon,
+    title: "Belum ada pengajuan disetujui",
+    description: "Pengajuan yang disetujui HR akan muncul di sini.",
+  },
+  rejected: {
+    icon: CancelCircleIcon,
+    title: "Belum ada pengajuan ditolak",
+    description: "Pengajuan yang ditolak HR akan muncul di sini.",
+  },
+  all: {
+    icon: CalendarOffIcon,
+    title: "Belum ada pengajuan cuti & izin",
+    description: "Ajukan cuti, izin, atau sakit lewat tombol di atas.",
+  },
+};
 
 /** Menunggu is the default view, encoded by the absence of `?status=`. */
 function parseStatus(value: string | null): LeaveStatus | "all" {
@@ -81,10 +109,8 @@ export function LeavesContent() {
     });
   }
 
-  const isFiltered = status !== "all";
-
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         title="Cuti & Izin"
         description="Ajukan cuti, izin, atau sakit, lalu pantau status persetujuannya di sini."
@@ -149,15 +175,9 @@ export function LeavesContent() {
         />
       ) : query.data.items.length === 0 ? (
         <EmptyState
-          icon={isFiltered ? FilterIcon : CalendarOffIcon}
-          title={
-            isFiltered ? "Tidak ada pengajuan pada filter ini" : "Belum ada pengajuan cuti & izin"
-          }
-          description={
-            isFiltered
-              ? "Pilih tab lain untuk melihat pengajuan dengan status berbeda."
-              : "Ajukan cuti, izin, atau sakit pertamamu lewat tombol di atas."
-          }
+          icon={EMPTY_COPY[status].icon}
+          title={EMPTY_COPY[status].title}
+          description={EMPTY_COPY[status].description}
         />
       ) : (
         <>

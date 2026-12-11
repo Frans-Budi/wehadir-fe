@@ -1,23 +1,19 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useState } from "react"
-import { useForm } from "react-hook-form"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { toast } from "sonner"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { Alert02Icon } from "@hugeicons/core-free-icons"
-import { PageHeader } from "@/components/shared/page-header"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
-import {
-  Field,
-  FieldError,
-  FieldLabel,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Alert02Icon } from "@hugeicons/core-free-icons";
+import { PageHeader } from "@/components/shared/page-header";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { authApi, authKeys } from "@/features/auth/api/auth-api";
 import { writeAuthSnapshot } from "@/lib/auth-snapshot";
@@ -26,14 +22,10 @@ import { cn, getInitials } from "@/lib/utils";
 import { z } from "zod";
 
 const profileSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, "Nama minimal 2 karakter.")
-    .max(80, "Nama maksimal 80 karakter."),
-})
+  name: z.string().trim().min(2, "Nama minimal 2 karakter.").max(80, "Nama maksimal 80 karakter."),
+});
 
-type ProfileFormValues = z.infer<typeof profileSchema>
+type ProfileFormValues = z.infer<typeof profileSchema>;
 
 export function ProfileContent() {
   const { user } = useAuth();
@@ -48,9 +40,6 @@ export function ProfileContent() {
     },
   });
 
-  // `values` keeps the form synced with the cached user: it pre-fills on
-  // mount and refreshes after a successful save, without an effect + reset
-  // (which races field registration when the user is already available).
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     values: { name: user?.name ?? "" },
@@ -83,17 +72,10 @@ export function ProfileContent() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Profil Akun"
-        description="Data akun pemilik perusahaan."
-      />
+      <PageHeader title="Profil Akun" description="Data akun pemilik perusahaan." />
 
       <Card className="w-full gap-0 p-5 shadow-sm sm:p-6 lg:max-w-[65%]">
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          noValidate
-          className="space-y-5"
-        >
+        <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-5">
           {formError && (
             <Alert variant="destructive">
               <HugeiconsIcon icon={Alert02Icon} strokeWidth={1.8} />
@@ -111,9 +93,7 @@ export function ProfileContent() {
             </span>
             <div className="min-w-0">
               <p className="truncate font-semibold">{user.name}</p>
-              <p className="truncate text-sm text-muted-foreground">
-                {user.email}
-              </p>
+              <p className="truncate text-sm text-muted-foreground">{user.email}</p>
               <p className="mt-0.5 text-xs text-brand-emerald">{roleLabel}</p>
             </div>
           </div>
@@ -121,7 +101,10 @@ export function ProfileContent() {
           <div className="grid gap-4 sm:grid-cols-2">
             <Field data-invalid={Boolean(form.formState.errors.name)}>
               <FieldLabel htmlFor="profileName">
-                Nama <span aria-hidden="true" className="text-destructive">*</span>
+                Nama{" "}
+                <span aria-hidden="true" className="text-destructive">
+                  *
+                </span>
               </FieldLabel>
               <Input
                 id="profileName"
