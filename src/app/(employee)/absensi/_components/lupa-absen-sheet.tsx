@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Alert02Icon, Login03Icon, Logout03Icon, Time04Icon } from "@hugeicons/core-free-icons";
+import { Alert02Icon } from "@hugeicons/core-free-icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -106,12 +106,7 @@ export function LupaAbsenSheet({
       >
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex min-h-0 flex-col">
           <SheetHeader className="pb-4 pr-14">
-            <SheetTitle className="flex items-center gap-2">
-              <span className="flex size-8 items-center justify-center rounded-xl bg-warning/15 text-warning-foreground dark:text-warning">
-                <HugeiconsIcon icon={Time04Icon} size={18} strokeWidth={1.8} />
-              </span>
-              Ajukan Lupa Absen
-            </SheetTitle>
+            <SheetTitle>Ajukan Lupa Absen</SheetTitle>
             <SheetDescription>
               Ajukan koreksi untuk hari di mana kamu lupa absen masuk atau keluar. Pengajuan akan
               ditinjau oleh HR.
@@ -177,18 +172,8 @@ export function LupaAbsenSheet({
                       <SelectValue placeholder="Pilih tipe absen" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="clock_in">
-                        <span className="flex items-center gap-2">
-                          <HugeiconsIcon icon={Login03Icon} size={16} strokeWidth={1.8} />
-                          Masuk — jam masuk
-                        </span>
-                      </SelectItem>
-                      <SelectItem value="clock_out">
-                        <span className="flex items-center gap-2">
-                          <HugeiconsIcon icon={Logout03Icon} size={16} strokeWidth={1.8} />
-                          Keluar — jam pulang
-                        </span>
-                      </SelectItem>
+                      <SelectItem value="clock_in">Masuk</SelectItem>
+                      <SelectItem value="clock_out">Keluar</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
@@ -208,11 +193,6 @@ export function LupaAbsenSheet({
               />
               <FieldError errors={[form.formState.errors.reason]} />
             </Field>
-
-            <p className="rounded-xl bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">
-              Waktu yang kamu tulis hanya pengajuan koreksi. Keputusan akhir tetap ditentukan HR
-              berdasarkan catatan server.
-            </p>
           </div>
 
           <SheetFooter className="mt-2 flex-row items-center justify-end gap-2 pt-2">

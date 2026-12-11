@@ -2,9 +2,14 @@
 
 import { useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Delete02Icon, Upload01Icon } from "@hugeicons/core-free-icons";
+import {
+  Camera01Icon,
+  Delete02Icon,
+  Image01Icon,
+} from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { validatePhotoFile } from "@/lib/image";
+import { CameraCaptureDialog } from "@/components/shared/camera-capture-dialog";
 
 export function LeaveAttachmentInput({
   file,
@@ -17,17 +22,14 @@ export function LeaveAttachmentInput({
   onChange: (file: File | null, preview: string | null) => void;
   disabled?: boolean;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function handleSelect(event: React.ChangeEvent<HTMLInputElement>) {
-    const selected = event.target.files?.[0];
-    if (!selected) return;
-
+  function acceptFile(selected: File) {
     const validation = validatePhotoFile(selected);
     if (validation) {
       setError(validation);
-      event.target.value = "";
       return;
     }
 
@@ -35,23 +37,28 @@ export function LeaveAttachmentInput({
     onChange(selected, URL.createObjectURL(selected));
   }
 
+  function handleGalleryChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const selected = event.target.files?.[0];
+    event.target.value = "";
+    if (selected) acceptFile(selected);
+  }
+
   function handleRemove() {
     if (preview) URL.revokeObjectURL(preview);
     onChange(null, null);
     setError(null);
-    if (inputRef.current) inputRef.current.value = "";
   }
 
   return (
     <div className="space-y-2">
       <input
-        ref={inputRef}
-        id="leaveAttachment"
+        ref={galleryInputRef}
         type="file"
         accept="image/jpeg,image/png"
         className="sr-only"
+        aria-label="Pilih gambar dari galeri"
         disabled={disabled}
-        onChange={handleSelect}
+        onChange={handleGalleryChange}
       />
 
       {preview && file ? (
@@ -67,43 +74,74 @@ export function LeaveAttachmentInput({
               {Math.max(1, Math.round(file.size / 1024))} KB
             </p>
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={disabled}
-            onClick={handleRemove}
-            className="shrink-0 text-muted-foreground hover:text-destructive"
-          >
-            <HugeiconsIcon
-              icon={Delete02Icon}
-              strokeWidth={1.8}
-              data-icon="inline-start"
-            />
-            Hapus
-          </Button>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={disabled}
+              onClick={() => galleryInputRef.current?.click()}
+            >
+              Ganti
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={disabled}
+              onClick={handleRemove}
+              className="text-muted-foreground hover:text-destructive"
+            >
+              <HugeiconsIcon
+                icon={Delete02Icon}
+                strokeWidth={1.8}
+                data-icon="inline-start"
+              />
+              Hapus
+            </Button>
+          </div>
         </div>
       ) : (
-        <Button
-          type="button"
-          variant="outline"
-          disabled={disabled}
-          onClick={() => inputRef.current?.click()}
-          className="w-full justify-start border-dashed bg-card"
-        >
-          <HugeiconsIcon
-            icon={Upload01Icon}
-            strokeWidth={1.8}
-            data-icon="inline-start"
-          />
-          Pilih gambar
-          <span className="ml-auto text-xs font-normal text-muted-foreground">
-            JPG/PNG, maks 5 MB
-          </span>
-        </Button>
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled}
+            onClick={() => setCameraOpen(true)}
+            className="h-auto flex-col gap-2 rounded-2xl border-dashed py-4"
+          >
+            <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <HugeiconsIcon icon={Camera01Icon} size={20} strokeWidth={1.8} />
+            </span>
+            <span className="text-sm font-medium">Kamera</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled}
+            onClick={() => galleryInputRef.current?.click()}
+            className="h-auto flex-col gap-2 rounded-2xl border-dashed py-4"
+          >
+            <span className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+              <HugeiconsIcon icon={Image01Icon} size={20} strokeWidth={1.8} />
+            </span>
+            <span className="text-sm font-medium">Galeri</span>
+          </Button>
+        </div>
+      )}
+
+      {!file && (
+        <p className="text-xs text-muted-foreground">JPG/PNG, maks 5 MB</p>
       )}
 
       {error && <p className="text-xs text-destructive">{error}</p>}
+
+      <CameraCaptureDialog
+        open={cameraOpen}
+        onOpenChange={setCameraOpen}
+        onCapture={acceptFile}
+        onFallbackToGallery={() => galleryInputRef.current?.click()}
+      />
     </div>
   );
 }

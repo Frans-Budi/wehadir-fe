@@ -1,24 +1,13 @@
 "use client";
 
-import { HugeiconsIcon } from "@hugeicons/react"
-import {
-  Camera01Icon,
-  Image01Icon,
-  Delete02Icon,
-} from "@hugeicons/core-free-icons"
-import { useEffect, useId, useRef, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { cn, formatFileSize } from "@/lib/utils"
-import {
-  MAX_PHOTO_BYTES,
-  validatePhotoFile,
-} from "@/features/attendance/lib/photo"
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Camera01Icon, Image01Icon, Delete02Icon } from "@hugeicons/core-free-icons";
+import { useEffect, useId, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { CameraCaptureDialog } from "@/components/shared/camera-capture-dialog";
+import { cn, formatFileSize } from "@/lib/utils";
+import { MAX_PHOTO_BYTES, validatePhotoFile } from "@/features/attendance/lib/photo";
 
-/**
- * Photo picker for the Clock In / Clock Out sheet with explicit Camera and
- * Gallery sources: on mobile, "Kamera" opens the device camera
- * (`capture="environment"`) while "Galeri" opens the file picker.
- */
 export function ClockPhotoInput({
   value,
   onChange,
@@ -26,66 +15,56 @@ export function ClockPhotoInput({
   error,
   disabled = false,
 }: {
-  value: File | null
-  onChange: (file: File | null) => void
-  onError?: (message: string | null) => void
-  error?: string
-  disabled?: boolean
+  value: File | null;
+  onChange: (file: File | null) => void;
+  onError?: (message: string | null) => void;
+  error?: string;
+  disabled?: boolean;
 }) {
-  const cameraInputRef = useRef<HTMLInputElement>(null)
-  const galleryInputRef = useRef<HTMLInputElement>(null)
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
-  const hintId = useId()
-  const errorId = useId()
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const hintId = useId();
+  const errorId = useId();
 
   // Keep the object URL in sync with the selected file.
   useEffect(() => {
     if (!value) {
-      setPreviewUrl(null)
-      return
+      setPreviewUrl(null);
+      return;
     }
 
-    const url = URL.createObjectURL(value)
-    setPreviewUrl(url)
-    return () => URL.revokeObjectURL(url)
-  }, [value])
+    const url = URL.createObjectURL(value);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [value]);
 
   function selectFile(file: File | undefined) {
-    if (!file) return
+    if (!file) return;
 
-    const validationError = validatePhotoFile(file)
+    const validationError = validatePhotoFile(file);
     if (validationError) {
-      onError?.(validationError)
-      onChange(null)
-      return
+      onError?.(validationError);
+      onChange(null);
+      return;
     }
 
-    onError?.(null)
-    onChange(file)
+    onError?.(null);
+    onChange(file);
   }
 
   function handleInputChange(event: React.ChangeEvent<HTMLInputElement>) {
-    selectFile(event.target.files?.[0])
-    event.target.value = ""
+    selectFile(event.target.files?.[0]);
+    event.target.value = "";
   }
 
   function clearFile() {
-    onChange(null)
-    onError?.(null)
+    onChange(null);
+    onError?.(null);
   }
 
   return (
     <div className="space-y-2">
-      <input
-        ref={cameraInputRef}
-        type="file"
-        accept="image/jpeg,image/png"
-        capture="environment"
-        className="sr-only"
-        aria-label="Ambil foto dengan kamera"
-        disabled={disabled}
-        onChange={handleInputChange}
-      />
       <input
         ref={galleryInputRef}
         type="file"
@@ -102,7 +81,7 @@ export function ClockPhotoInput({
             type="button"
             variant="outline"
             disabled={disabled}
-            onClick={() => cameraInputRef.current?.click()}
+            onClick={() => setCameraOpen(true)}
             className="h-auto flex-col gap-2 rounded-2xl border-dashed py-5"
           >
             <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -137,9 +116,7 @@ export function ClockPhotoInput({
           <div className="flex flex-wrap items-center gap-2 border-t p-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{value.name}</p>
-              <p className="text-xs text-muted-foreground">
-                {formatFileSize(value.size)}
-              </p>
+              <p className="text-xs text-muted-foreground">{formatFileSize(value.size)}</p>
             </div>
             <Button
               type="button"
@@ -150,18 +127,8 @@ export function ClockPhotoInput({
             >
               Ganti
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={disabled}
-              onClick={clearFile}
-            >
-              <HugeiconsIcon
-                icon={Delete02Icon}
-                strokeWidth={1.8}
-                data-icon="inline-start"
-              />
+            <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={clearFile}>
+              <HugeiconsIcon icon={Delete02Icon} strokeWidth={1.8} data-icon="inline-start" />
               Hapus
             </Button>
           </div>
@@ -179,6 +146,13 @@ export function ClockPhotoInput({
           {error}
         </p>
       )}
+
+      <CameraCaptureDialog
+        open={cameraOpen}
+        onOpenChange={setCameraOpen}
+        onCapture={selectFile}
+        onFallbackToGallery={() => galleryInputRef.current?.click()}
+      />
     </div>
-  )
+  );
 }

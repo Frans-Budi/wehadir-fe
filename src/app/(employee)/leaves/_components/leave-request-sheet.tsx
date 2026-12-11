@@ -62,6 +62,14 @@ const DURATION_OPTIONS = [
   { value: "hour", label: "Jam" },
 ] as const;
 
+function RequiredMark() {
+  return (
+    <span aria-hidden="true" className="text-destructive">
+      *
+    </span>
+  );
+}
+
 function createDefaults(): LeaveRequestFormValues {
   const today = getJakartaDateString();
 
@@ -175,7 +183,9 @@ export function LeaveRequestSheet({
             )}
 
             <Field data-invalid={Boolean(form.formState.errors.type)}>
-              <FieldLabel htmlFor="leaveType">Jenis Cuti</FieldLabel>
+              <FieldLabel htmlFor="leaveType" className="gap-0.5">
+                Jenis Cuti <RequiredMark />
+              </FieldLabel>
               <Controller
                 control={form.control}
                 name="type"
@@ -202,7 +212,9 @@ export function LeaveRequestSheet({
             </Field>
 
             <Field data-invalid={Boolean(form.formState.errors.durationType)}>
-              <FieldLabel htmlFor="leaveDurationType">Tipe Cuti</FieldLabel>
+              <FieldLabel htmlFor="leaveDurationType" className="gap-0.5">
+                Tipe Cuti <RequiredMark />
+              </FieldLabel>
               <Controller
                 control={form.control}
                 name="durationType"
@@ -241,7 +253,9 @@ export function LeaveRequestSheet({
             {isHourly ? (
               <>
                 <Field data-invalid={Boolean(form.formState.errors.startDate)}>
-                  <FieldLabel>Tanggal</FieldLabel>
+                  <FieldLabel className="gap-0.5">
+                    Tanggal <RequiredMark />
+                  </FieldLabel>
                   <Controller
                     control={form.control}
                     name="startDate"
@@ -267,7 +281,9 @@ export function LeaveRequestSheet({
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field data-invalid={Boolean(form.formState.errors.startTime)}>
-                    <FieldLabel htmlFor="leaveStartTime">Waktu Dari</FieldLabel>
+                    <FieldLabel htmlFor="leaveStartTime" className="gap-0.5">
+                      Waktu Dari <RequiredMark />
+                    </FieldLabel>
                     <Input
                       id="leaveStartTime"
                       type="time"
@@ -279,7 +295,9 @@ export function LeaveRequestSheet({
                   </Field>
 
                   <Field data-invalid={Boolean(form.formState.errors.endTime)}>
-                    <FieldLabel htmlFor="leaveEndTime">Waktu Sampai</FieldLabel>
+                    <FieldLabel htmlFor="leaveEndTime" className="gap-0.5">
+                      Waktu Sampai <RequiredMark />
+                    </FieldLabel>
                     <Input
                       id="leaveEndTime"
                       type="time"
@@ -294,7 +312,9 @@ export function LeaveRequestSheet({
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field data-invalid={Boolean(form.formState.errors.startDate)}>
-                  <FieldLabel>Dari Tanggal</FieldLabel>
+                  <FieldLabel className="gap-0.5">
+                    Dari Tanggal <RequiredMark />
+                  </FieldLabel>
                   <Controller
                     control={form.control}
                     name="startDate"
@@ -315,7 +335,9 @@ export function LeaveRequestSheet({
                 </Field>
 
                 <Field data-invalid={Boolean(form.formState.errors.endDate)}>
-                  <FieldLabel>Sampai Tanggal</FieldLabel>
+                  <FieldLabel className="gap-0.5">
+                    Sampai Tanggal <RequiredMark />
+                  </FieldLabel>
                   <Controller
                     control={form.control}
                     name="endDate"
@@ -338,7 +360,9 @@ export function LeaveRequestSheet({
             )}
 
             <Field data-invalid={Boolean(form.formState.errors.reason)}>
-              <FieldLabel htmlFor="leaveReason">Alasan</FieldLabel>
+              <FieldLabel htmlFor="leaveReason" className="gap-0.5">
+                Alasan <RequiredMark />
+              </FieldLabel>
               <Textarea
                 id="leaveReason"
                 placeholder="Contoh: Acara pernikahan keluarga di luar kota."
@@ -351,9 +375,7 @@ export function LeaveRequestSheet({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="leaveAttachment">
-                Dokumen Pendukung (Upload Gambar)
-              </FieldLabel>
+              <FieldLabel>Dokumen Pendukung</FieldLabel>
               <LeaveAttachmentInput
                 file={attachmentFile}
                 preview={attachmentPreview}
