@@ -10,10 +10,10 @@ import { attendanceKeys } from "@/features/attendance/api/attendance-api"
 import {
   leavesApi,
   leavesKeys,
+  type LeaveCreateInput,
   type LeaveDecision,
   type LeaveListParams,
 } from "../api/leaves-api"
-import type { LeaveRequestFormValues } from "../schemas/leave-request.schema"
 
 export function useLeaves(params: LeaveListParams) {
   return useQuery({
@@ -35,7 +35,7 @@ export function useCreateLeave() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (input: LeaveRequestFormValues) => leavesApi.create(input),
+    mutationFn: (input: LeaveCreateInput) => leavesApi.create(input),
     onSuccess: () => {
       // A new request changes the employee tabs and the HR rollup counts.
       void queryClient.invalidateQueries({ queryKey: leavesKeys.all })

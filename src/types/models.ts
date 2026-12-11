@@ -111,6 +111,9 @@ export interface DailyAttendanceSummary {
 
 export type LeaveType = "cuti" | "izin" | "sakit"
 
+/** Full-day leave vs. a time-boxed leave on a single date. */
+export type LeaveDurationType = "day" | "hour"
+
 export type LeaveStatus = "pending" | "approved" | "rejected"
 
 export interface LeaveRequest {
@@ -119,11 +122,17 @@ export interface LeaveRequest {
   employeeCode: string
   employeeName: string
   type: LeaveType
+  durationType: LeaveDurationType
   status: LeaveStatus
   /** Inclusive calendar range in Asia/Jakarta, format YYYY-MM-DD. */
   startDate: string
   endDate: string
+  /** "HH:mm" when durationType is "hour"; null for full-day leave. */
+  startTime: string | null
+  endTime: string | null
   reason: string
+  /** Mock-only data URL; a real backend stores a private object reference. */
+  attachmentUrl: string | null
   createdAt: string
   decidedAt: string | null
 }

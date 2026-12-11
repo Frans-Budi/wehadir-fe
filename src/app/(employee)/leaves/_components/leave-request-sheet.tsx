@@ -2,13 +2,14 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Alert02Icon, CalendarOffIcon, Calendar03Icon } from "@hugeicons/core-free-icons";
+import { Alert02Icon, CalendarOffIcon } from "@hugeicons/core-free-icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -29,21 +30,51 @@ import { Textarea } from "@/components/ui/textarea";
 import { DatePicker } from "@/components/shared/date-picker";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useCreateLeave } from "@/features/leaves/hooks/use-leaves";
+import { LEAVE_TYPE_LABELS } from "@/features/leaves/lib/labels";
 import {
   leaveRequestSchema,
   type LeaveRequestFormValues,
 } from "@/features/leaves/schemas/leave-request.schema";
 import { getErrorMessage, getErrorField } from "@/lib/api-error";
 import { getJakartaDateString } from "@/lib/date";
+import { compressPhotoToDataUrl } from "@/lib/image";
 import { cn } from "@/lib/utils";
+import { LeaveAttachmentInput } from "./leave-attachment-input";
 
-const FORM_FIELDS = ["type", "startDate", "endDate", "reason"] as const;
+const FORM_FIELDS = [
+  "type",
+  "durationType",
+  "startDate",
+  "endDate",
+  "startTime",
+  "endTime",
+  "reason",
+] as const;
 
 const TYPE_OPTIONS = [
-  { value: "cuti", label: "Cuti" },
-  { value: "izin", label: "Izin" },
   { value: "sakit", label: "Sakit" },
+  { value: "izin", label: "Izin" },
+  { value: "cuti", label: "Cuti" },
 ] as const;
+
+const DURATION_OPTIONS = [
+  { value: "day", label: "Hari" },
+  { value: "hour", label: "Jam" },
+] as const;
+
+function createDefaults(): LeaveRequestFormValues {
+  const today = getJakartaDateString();
+
+  return {
+    type: "cuti",
+    durationType: "day",
+    startDate: today,
+    endDate: today,
+    startTime: "09:00",
+    endTime: "12:00",
+    reason: "",
+  };
+}
 
 export function LeaveRequestSheet({
   open,
@@ -55,38 +86,50 @@ export function LeaveRequestSheet({
   const isMobile = useIsMobile();
   const createMutation = useCreateLeave();
   const [formError, setFormError] = useState<string | null>(null);
+  const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
+  const [attachmentPreview, setAttachmentPreview] = useState<string | null>(null);
 
   const form = useForm<LeaveRequestFormValues>({
     resolver: zodResolver(leaveRequestSchema),
-    defaultValues: {
-      type: "cuti",
-      startDate: getJakartaDateString(),
-      endDate: getJakartaDateString(),
-      reason: "",
-    },
+    defaultValues: createDefaults(),
   });
+
+  const durationType = useWatch({ control: form.control, name: "durationType" });
 
   useEffect(() => {
     if (!open) return;
 
     setFormError(null);
-    form.reset({
-      type: "cuti",
-      startDate: getJakartaDateString(),
-      endDate: getJakartaDateString(),
-      reason: "",
-    });
+    setAttachmentFile(null);
+    setAttachmentPreview(null);
+    form.reset(createDefaults());
   }, [form, open]);
 
   const isPending = createMutation.isPending;
+  const isHourly = durationType === "hour";
 
   async function onSubmit(values: LeaveRequestFormValues) {
     setFormError(null);
 
     try {
-      const leave = await createMutation.mutateAsync(values);
+      let attachmentUrl: string | null = null;
+      if (attachmentFile) {
+        attachmentUrl = await compressPhotoToDataUrl(attachmentFile, 1280, 0.7);
+      }
+
+      const leave = await createMutation.mutateAsync({
+        type: values.type,
+        durationType: values.durationType,
+        startDate: values.startDate,
+        endDate: values.durationType === "hour" ? values.startDate : values.endDate,
+        startTime: values.durationType === "hour" ? values.startTime : null,
+        endTime: values.durationType === "hour" ? values.endTime : null,
+        reason: values.reason,
+        attachmentUrl,
+      });
+
       toast.success(
-        `Pengajuan ${leave.type === "cuti" ? "cuti" : leave.type} terkirim. Menunggu persetujuan HR.`,
+        `${LEAVE_TYPE_LABELS[leave.type]} terkirim. Menunggu persetujuan HR.`,
       );
       onOpenChange(false);
     } catch (error) {
@@ -119,10 +162,7 @@ export function LeaveRequestSheet({
               </span>
               Ajukan Cuti & Izin
             </SheetTitle>
-            <SheetDescription>
-              Ajukan cuti tahunan, izin, atau sakit. Rentang tanggal inklusif dan berlaku di zona
-              Asia/Jakarta.
-            </SheetDescription>
+            <SheetDescription>Ajukan cuti tahunan, izin, atau sakit.</SheetDescription>
           </SheetHeader>
 
           <div className="flex-1 space-y-4 overflow-y-auto px-6 pb-2">
@@ -135,7 +175,7 @@ export function LeaveRequestSheet({
             )}
 
             <Field data-invalid={Boolean(form.formState.errors.type)}>
-              <FieldLabel htmlFor="leaveType">Tipe Pengajuan</FieldLabel>
+              <FieldLabel htmlFor="leaveType">Jenis Cuti</FieldLabel>
               <Controller
                 control={form.control}
                 name="type"
@@ -146,7 +186,7 @@ export function LeaveRequestSheet({
                       className="w-full"
                       aria-invalid={Boolean(form.formState.errors.type)}
                     >
-                      <SelectValue placeholder="Pilih tipe pengajuan" />
+                      <SelectValue placeholder="Pilih jenis cuti" />
                     </SelectTrigger>
                     <SelectContent>
                       {TYPE_OPTIONS.map((option) => (
@@ -161,47 +201,141 @@ export function LeaveRequestSheet({
               <FieldError errors={[form.formState.errors.type]} />
             </Field>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field data-invalid={Boolean(form.formState.errors.startDate)}>
-                <FieldLabel>Tanggal Mulai</FieldLabel>
-                <Controller
-                  control={form.control}
-                  name="startDate"
-                  render={({ field }) => (
-                    <DatePicker
-                      value={field.value}
-                      onChange={(value) => field.onChange(value ?? field.value)}
-                      disabled={isPending}
-                      className={cn(
-                        "w-full",
-                        form.formState.errors.startDate && "border-destructive ring-destructive/20",
-                      )}
-                    />
-                  )}
-                />
-                <FieldError errors={[form.formState.errors.startDate]} />
-              </Field>
+            <Field data-invalid={Boolean(form.formState.errors.durationType)}>
+              <FieldLabel htmlFor="leaveDurationType">Tipe Cuti</FieldLabel>
+              <Controller
+                control={form.control}
+                name="durationType"
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      form.clearErrors(["startDate", "endDate", "startTime", "endTime"]);
+                      if (value === "hour") {
+                        form.setValue("endDate", form.getValues("startDate"));
+                      }
+                    }}
+                    disabled={isPending}
+                  >
+                    <SelectTrigger
+                      id="leaveDurationType"
+                      className="w-full"
+                      aria-invalid={Boolean(form.formState.errors.durationType)}
+                    >
+                      <SelectValue placeholder="Pilih tipe cuti" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DURATION_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <FieldError errors={[form.formState.errors.durationType]} />
+            </Field>
 
-              <Field data-invalid={Boolean(form.formState.errors.endDate)}>
-                <FieldLabel>Tanggal Selesai</FieldLabel>
-                <Controller
-                  control={form.control}
-                  name="endDate"
-                  render={({ field }) => (
-                    <DatePicker
-                      value={field.value}
-                      onChange={(value) => field.onChange(value ?? field.value)}
+            {isHourly ? (
+              <>
+                <Field data-invalid={Boolean(form.formState.errors.startDate)}>
+                  <FieldLabel>Tanggal</FieldLabel>
+                  <Controller
+                    control={form.control}
+                    name="startDate"
+                    render={({ field }) => (
+                      <DatePicker
+                        value={field.value}
+                        onChange={(value) => {
+                          const next = value ?? field.value;
+                          field.onChange(next);
+                          form.setValue("endDate", next);
+                        }}
+                        disabled={isPending}
+                        className={cn(
+                          "w-full",
+                          form.formState.errors.startDate &&
+                            "border-destructive ring-destructive/20",
+                        )}
+                      />
+                    )}
+                  />
+                  <FieldError errors={[form.formState.errors.startDate]} />
+                </Field>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field data-invalid={Boolean(form.formState.errors.startTime)}>
+                    <FieldLabel htmlFor="leaveStartTime">Waktu Dari</FieldLabel>
+                    <Input
+                      id="leaveStartTime"
+                      type="time"
                       disabled={isPending}
-                      className={cn(
-                        "w-full",
-                        form.formState.errors.endDate && "border-destructive ring-destructive/20",
-                      )}
+                      aria-invalid={Boolean(form.formState.errors.startTime)}
+                      {...form.register("startTime")}
                     />
-                  )}
-                />
-                <FieldError errors={[form.formState.errors.endDate]} />
-              </Field>
-            </div>
+                    <FieldError errors={[form.formState.errors.startTime]} />
+                  </Field>
+
+                  <Field data-invalid={Boolean(form.formState.errors.endTime)}>
+                    <FieldLabel htmlFor="leaveEndTime">Waktu Sampai</FieldLabel>
+                    <Input
+                      id="leaveEndTime"
+                      type="time"
+                      disabled={isPending}
+                      aria-invalid={Boolean(form.formState.errors.endTime)}
+                      {...form.register("endTime")}
+                    />
+                    <FieldError errors={[form.formState.errors.endTime]} />
+                  </Field>
+                </div>
+              </>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field data-invalid={Boolean(form.formState.errors.startDate)}>
+                  <FieldLabel>Dari Tanggal</FieldLabel>
+                  <Controller
+                    control={form.control}
+                    name="startDate"
+                    render={({ field }) => (
+                      <DatePicker
+                        value={field.value}
+                        onChange={(value) => field.onChange(value ?? field.value)}
+                        disabled={isPending}
+                        className={cn(
+                          "w-full",
+                          form.formState.errors.startDate &&
+                            "border-destructive ring-destructive/20",
+                        )}
+                      />
+                    )}
+                  />
+                  <FieldError errors={[form.formState.errors.startDate]} />
+                </Field>
+
+                <Field data-invalid={Boolean(form.formState.errors.endDate)}>
+                  <FieldLabel>Sampai Tanggal</FieldLabel>
+                  <Controller
+                    control={form.control}
+                    name="endDate"
+                    render={({ field }) => (
+                      <DatePicker
+                        value={field.value}
+                        onChange={(value) => field.onChange(value ?? field.value)}
+                        disabled={isPending}
+                        className={cn(
+                          "w-full",
+                          form.formState.errors.endDate &&
+                            "border-destructive ring-destructive/20",
+                        )}
+                      />
+                    )}
+                  />
+                  <FieldError errors={[form.formState.errors.endDate]} />
+                </Field>
+              </div>
+            )}
 
             <Field data-invalid={Boolean(form.formState.errors.reason)}>
               <FieldLabel htmlFor="leaveReason">Alasan</FieldLabel>
@@ -216,16 +350,20 @@ export function LeaveRequestSheet({
               <FieldError errors={[form.formState.errors.reason]} />
             </Field>
 
-            <p className="flex items-start gap-2 rounded-xl bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">
-              <HugeiconsIcon
-                icon={Calendar03Icon}
-                size={15}
-                strokeWidth={1.8}
-                className="mt-0.5 shrink-0"
+            <Field>
+              <FieldLabel htmlFor="leaveAttachment">
+                Dokumen Pendukung (Upload Gambar)
+              </FieldLabel>
+              <LeaveAttachmentInput
+                file={attachmentFile}
+                preview={attachmentPreview}
+                disabled={isPending}
+                onChange={(file, preview) => {
+                  setAttachmentFile(file);
+                  setAttachmentPreview(preview);
+                }}
               />
-              Pengajuan yang disetujui akan mengurangi hitungan &quot;belum hadir&quot; pada rekap
-              harian perusahaan.
-            </p>
+            </Field>
           </div>
 
           <SheetFooter className="mt-2 flex-row items-center justify-end gap-2 pt-2">

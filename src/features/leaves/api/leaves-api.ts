@@ -1,10 +1,26 @@
 import { api, toQueryString } from "@/lib/api-client"
-import type { LeaveRequest, LeavesResponse, LeaveStatus } from "@/types/models"
-import type { LeaveRequestFormValues } from "../schemas/leave-request.schema"
+import type {
+  LeaveDurationType,
+  LeaveRequest,
+  LeavesResponse,
+  LeaveStatus,
+  LeaveType,
+} from "@/types/models"
 
 export interface LeaveListParams {
   status?: LeaveStatus | "all"
   page?: number
+}
+
+export interface LeaveCreateInput {
+  type: LeaveType
+  durationType: LeaveDurationType
+  startDate: string
+  endDate: string
+  startTime: string | null
+  endTime: string | null
+  reason: string
+  attachmentUrl: string | null
 }
 
 export type LeaveDecision = Exclude<LeaveStatus, "pending">
@@ -16,8 +32,7 @@ export const leavesApi = {
   get: (leaveId: string) => api.get<LeaveRequest>(`/api/leaves/${leaveId}`),
 
   /** Employee submits a new cuti/izin/sakit request (status becomes pending). */
-  create: (input: LeaveRequestFormValues) =>
-    api.post<LeaveRequest>("/api/leaves", input),
+  create: (input: LeaveCreateInput) => api.post<LeaveRequest>("/api/leaves", input),
 
   /** HR decision on a pending request. `approved` or `rejected` only. */
   decide: (leaveId: string, status: LeaveDecision) =>

@@ -3,8 +3,11 @@
 import { Card } from "@/components/ui/card";
 import { LeaveStatusBadge } from "@/components/shared/badges";
 import { DateBadge } from "@/components/shared/date-badge";
-import { getLeaveDurationLabel, getLeaveTypeLabel } from "@/features/leaves/lib/labels";
-import { formatWorkDateRangeLabel } from "@/lib/date";
+import {
+  getLeaveDurationLabel,
+  getLeavePeriodLabel,
+  getLeaveTypeLabel,
+} from "@/features/leaves/lib/labels";
 import type { LeaveRequest } from "@/types/models";
 
 export function EmployeeLeaveCard({ leave }: { leave: LeaveRequest }) {
@@ -19,18 +22,11 @@ export function EmployeeLeaveCard({ leave }: { leave: LeaveRequest }) {
             <LeaveStatusBadge status={leave.status} />
           </div>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            {formatWorkDateRangeLabel(leave.startDate, leave.endDate)} ·{" "}
-            {getLeaveDurationLabel(leave)}
+            {getLeavePeriodLabel(leave)} · {getLeaveDurationLabel(leave)}
           </p>
           <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{leave.reason}</p>
         </div>
       </div>
-
-      {leave.status === "pending" && (
-        <p className="mt-3 rounded-xl bg-warning/10 p-2.5 text-xs text-warning-foreground dark:text-warning">
-          Menunggu keputusan HR. Kamu akan melihat statusnya berubah di sini.
-        </p>
-      )}
     </Card>
   );
 }

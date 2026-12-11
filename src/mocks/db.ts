@@ -15,11 +15,14 @@ import type {
   Role,
 } from "@/types/models"
 
-const DB_STORAGE_KEY = "absensi-wfh:mock-db:v5"
-/** Previous storage key; read once to migrate v4 data without losing it. */
-const LEGACY_DB_KEY = "absensi-wfh:mock-db:v4"
+const DB_STORAGE_KEY = "absensi-wfh:mock-db:v6"
+/** Older keys; read once to migrate existing demo data without losing it. */
+const LEGACY_DB_KEYS = [
+  "absensi-wfh:mock-db:v5",
+  "absensi-wfh:mock-db:v4",
+] as const
 const SESSION_STORAGE_KEY = "absensi-wfh:mock-session:v1"
-const DB_VERSION = 5
+const DB_VERSION = 6
 
 export interface MockUser {
   id: string
@@ -430,10 +433,14 @@ function createSeedLeaves(employees: Employee[]): LeaveRequest[] {
         employeeCode: employee.id,
       employeeName: employee.fullName,
       type,
+      durationType: "day",
       status,
       startDate,
       endDate,
+      startTime: null,
+      endTime: null,
       reason,
+      attachmentUrl: null,
       createdAt,
       decidedAt,
     })
@@ -508,6 +515,19 @@ function persist(db: MockDb): void {
   }
 }
 
+/** Normalize leave records written before hour-based leave existed. */
+function normalizeLeave(leave: LeaveRequest): LeaveRequest {
+  const durationType = leave.durationType === "hour" ? "hour" : "day"
+
+  return {
+    ...leave,
+    durationType,
+    startTime: durationType === "hour" ? (leave.startTime ?? null) : null,
+    endTime: durationType === "hour" ? (leave.endTime ?? null) : null,
+    attachmentUrl: leave.attachmentUrl ?? null,
+  }
+}
+
 /**
  * Older databases predate `checkOutAt` on attendance records and the `leaves`
  * and `corrections` collections. Keep user data (registered accounts, created
@@ -520,7 +540,7 @@ function migrateLegacyDb(parsed: MockDb): MockDb {
   })) as AttendanceRecord[]
 
   const leaves = Array.isArray(parsed.leaves)
-    ? parsed.leaves
+    ? parsed.leaves.map(normalizeLeave)
     : createSeedLeaves(parsed.employees ?? [])
 
   const corrections = Array.isArray(parsed.corrections)
@@ -549,7 +569,7 @@ export function getDb(): MockDb {
       }
     }
 
-    const legacy = localStorage.getItem(LEGACY_DB_KEY)
+    const legacy = LEGACY_DB_KEYS.map((key) => localStorage.getItem(key)).find(Boolean)
     if (legacy) {
       const parsed = JSON.parse(legacy) as MockDb
       const migrated = migrateLegacyDb(parsed)
@@ -572,7 +592,9 @@ export function saveDb(db: MockDb): void {
 export function resetDb(): void {
   memoryDb = null
   localStorage.removeItem(DB_STORAGE_KEY)
-  localStorage.removeItem(LEGACY_DB_KEY)
+  for (const key of LEGACY_DB_KEYS) {
+    localStorage.removeItem(key)
+  }
   localStorage.removeItem("absensi-wfh:mock-db:v1")
   localStorage.removeItem("absensi-wfh:mock-db:v2")
   localStorage.removeItem("absensi-wfh:mock-db:v3")

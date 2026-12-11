@@ -23,6 +23,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import {
   getLeaveDurationLabel,
+  getLeavePeriodLabel,
+  getLeaveTimeLabel,
   getLeaveTypeLabel,
   LEAVE_STATUS_LABELS,
 } from "@/features/leaves/lib/labels";
@@ -104,7 +106,7 @@ export function LeaveDetailContent() {
           <>
             <PageHeader
               title={leave.employeeName}
-              description={`${getLeaveTypeLabel(leave.type)} · ${getLeaveDurationLabel(leave)} · ${formatWorkDate(leave.startDate)} → ${formatWorkDate(leave.endDate)}`}
+              description={`${getLeaveTypeLabel(leave.type)} · ${getLeaveDurationLabel(leave)} · ${getLeavePeriodLabel(leave)}`}
               actions={<LeaveStatusBadge status={leave.status} />}
             />
 
@@ -121,9 +123,17 @@ export function LeaveDetailContent() {
                 <div className="flex items-start justify-between gap-4 py-2.5">
                   <dt className="text-muted-foreground">Tanggal</dt>
                   <dd className="text-right">
-                    {formatWorkDate(leave.startDate)} → {formatWorkDate(leave.endDate)}
+                    {leave.durationType === "hour" || leave.startDate === leave.endDate
+                      ? formatWorkDate(leave.startDate)
+                      : `${formatWorkDate(leave.startDate)} → ${formatWorkDate(leave.endDate)}`}
                   </dd>
                 </div>
+                {leave.durationType === "hour" && (
+                  <div className="flex items-start justify-between gap-4 py-2.5">
+                    <dt className="text-muted-foreground">Waktu</dt>
+                    <dd className="text-right">{getLeaveTimeLabel(leave)}</dd>
+                  </div>
+                )}
                 <div className="flex items-start justify-between gap-4 py-2.5">
                   <dt className="shrink-0 text-muted-foreground">Alasan</dt>
                   <dd className="text-right leading-relaxed">{leave.reason}</dd>
@@ -158,6 +168,26 @@ export function LeaveDetailContent() {
                   Pengajuan ini sudah {LEAVE_STATUS_LABELS[leave.status].toLowerCase()} dan tidak
                   dapat diputuskan ulang.
                 </p>
+              )}
+
+              {leave.attachmentUrl && (
+                <figure className="mt-4 space-y-1.5">
+                  <figcaption className="text-xs font-medium text-muted-foreground">
+                    Dokumen pendukung
+                  </figcaption>
+                  <a
+                    href={leave.attachmentUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block overflow-hidden rounded-xl border bg-muted/40"
+                  >
+                    <img
+                      src={leave.attachmentUrl}
+                      alt={`Dokumen pendukung pengajuan ${leave.employeeName}`}
+                      className="max-h-80 w-full object-contain"
+                    />
+                  </a>
+                </figure>
               )}
 
               {leave.status === "pending" && (

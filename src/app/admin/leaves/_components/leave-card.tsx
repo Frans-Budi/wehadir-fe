@@ -5,7 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { LeaveStatusBadge } from "@/components/shared/badges";
 import { getLeaveDetailHref } from "@/features/leaves/lib/detail-href";
-import { getLeaveDurationLabel, getLeaveTypeLabel } from "@/features/leaves/lib/labels";
+import { getLeaveDurationLabel, getLeavePeriodLabel, getLeaveTypeLabel } from "@/features/leaves/lib/labels";
 import { formatWorkDateShort } from "@/lib/date";
 import { cn, getInitials } from "@/lib/utils";
 import type { LeaveRequest } from "@/types/models";
@@ -31,17 +31,21 @@ export function LeaveCard({ leave, from }: { leave: LeaveRequest; from: string }
         <p className="mt-0.5 text-sm text-muted-foreground">
           {getLeaveTypeLabel(leave.type)} · {getLeaveDurationLabel(leave)}
         </p>
-        <p className="mt-0.5 flex items-center gap-1.5 text-sm">
-          {formatWorkDateShort(leave.startDate)}
-          <HugeiconsIcon
-            icon={ArrowRight01Icon}
-            size={14}
-            strokeWidth={1.8}
-            className="text-muted-foreground"
-            aria-hidden="true"
-          />
-          {formatWorkDateShort(leave.endDate)}
-        </p>
+        {leave.durationType === "hour" ? (
+          <p className="mt-0.5 text-sm">{getLeavePeriodLabel(leave)}</p>
+        ) : (
+          <p className="mt-0.5 flex items-center gap-1.5 text-sm">
+            {formatWorkDateShort(leave.startDate)}
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              size={14}
+              strokeWidth={1.8}
+              className="text-muted-foreground"
+              aria-hidden="true"
+            />
+            {formatWorkDateShort(leave.endDate)}
+          </p>
+        )}
         <p className="mt-1.5 text-sm text-muted-foreground">{leave.reason}</p>
       </div>
 

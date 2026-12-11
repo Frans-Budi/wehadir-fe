@@ -822,14 +822,26 @@ function handleLeaveCreate(db: MockDb, user: MockUser, body: unknown): LeaveRequ
 
   const input = readBody<{
     type?: string
+    durationType?: string
     startDate?: string
     endDate?: string
+    startTime?: string
+    endTime?: string
     reason?: string
+    attachmentUrl?: string | null
   }>(body)
   const type = String(input.type ?? "").trim() as LeaveRequest["type"]
+  const durationType = input.durationType === "hour" ? "hour" : "day"
   const startDate = String(input.startDate ?? "").trim()
-  const endDate = String(input.endDate ?? "").trim()
+  const endDate =
+    durationType === "hour" ? startDate : String(input.endDate ?? "").trim()
+  const startTime = String(input.startTime ?? "").trim()
+  const endTime = String(input.endTime ?? "").trim()
   const reason = String(input.reason ?? "").trim()
+  const attachmentUrl =
+    typeof input.attachmentUrl === "string" && input.attachmentUrl
+      ? input.attachmentUrl
+      : null
 
   if (
     (type !== "cuti" && type !== "izin" && type !== "sakit") ||
@@ -841,8 +853,28 @@ function handleLeaveCreate(db: MockDb, user: MockUser, body: unknown): LeaveRequ
     throw new ApiError(
       400,
       "VALIDATION_ERROR",
-      "Lengkapi tipe, rentang tanggal, dan alasan pengajuan.",
+      "Lengkapi jenis, tanggal, dan alasan pengajuan.",
     )
+  }
+
+  if (durationType === "hour") {
+    if (!/^\d{2}:\d{2}$/.test(startTime) || !/^\d{2}:\d{2}$/.test(endTime)) {
+      throw new ApiError(
+        400,
+        "VALIDATION_ERROR",
+        "Lengkapi waktu mulai dan waktu selesai.",
+        { field: "startTime" },
+      )
+    }
+
+    if (endTime <= startTime) {
+      throw new ApiError(
+        400,
+        "INVALID_TIME_RANGE",
+        "Waktu selesai harus setelah waktu mulai.",
+        { field: "endTime" },
+      )
+    }
   }
 
   if (endDate < startDate) {
@@ -860,6 +892,22 @@ function handleLeaveCreate(db: MockDb, user: MockUser, body: unknown): LeaveRequ
       "INVALID_DATE",
       "Pengajuan tidak dapat dibuat untuk tanggal yang sudah lewat.",
       { field: "startDate" },
+    )
+  }
+
+  if (attachmentUrl && !attachmentUrl.startsWith("data:image/")) {
+    throw new ApiError(
+      400,
+      "INVALID_ATTACHMENT",
+      "Dokumen pendukung harus berupa gambar.",
+    )
+  }
+
+  if (attachmentUrl && attachmentUrl.length > 3_000_000) {
+    throw new ApiError(
+      400,
+      "ATTACHMENT_TOO_LARGE",
+      "Ukuran dokumen pendukung maksimal 5 MB.",
     )
   }
 
@@ -898,10 +946,14 @@ function handleLeaveCreate(db: MockDb, user: MockUser, body: unknown): LeaveRequ
     employeeCode: employee.id,
     employeeName: employee.fullName,
     type,
+    durationType,
     status: "pending",
     startDate,
     endDate,
+    startTime: durationType === "hour" ? startTime : null,
+    endTime: durationType === "hour" ? endTime : null,
     reason,
+    attachmentUrl,
     createdAt: new Date().toISOString(),
     decidedAt: null,
   }
