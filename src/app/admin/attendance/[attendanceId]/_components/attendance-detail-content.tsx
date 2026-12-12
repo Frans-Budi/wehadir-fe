@@ -82,7 +82,7 @@ export function AttendanceDetailContent() {
         <>
           <PageHeader
             title={record.employeeName}
-            description={`${formatWorkDate(record.workDate)} · ${record.employeeCode}`}
+            description={formatWorkDate(record.workDate)}
             actions={
               <>
                 <RecordedBadge />
@@ -143,10 +143,6 @@ export function AttendanceDetailContent() {
                   <div className="flex items-start justify-between gap-4 py-2.5">
                     <dt className="text-muted-foreground">Karyawan</dt>
                     <dd className="text-right font-medium">{record.employeeName}</dd>
-                  </div>
-                  <div className="flex items-start justify-between gap-4 py-2.5">
-                    <dt className="text-muted-foreground">Kode karyawan</dt>
-                    <dd className="font-mono text-xs">{record.employeeCode}</dd>
                   </div>
                   <div className="flex items-start justify-between gap-4 py-2.5">
                     <dt className="text-muted-foreground">Tanggal kerja</dt>

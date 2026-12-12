@@ -24,7 +24,6 @@ function isAuthUser(value: unknown): value is AuthUser {
     typeof user.email === "string" &&
     (user.role === "employee" || user.role === "hr_admin") &&
     isNullableString(user.employeeId) &&
-    isNullableString(user.employeeCode) &&
     isNullableString(user.companyId) &&
     isNullableString(user.companyName)
   );

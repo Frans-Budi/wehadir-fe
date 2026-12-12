@@ -353,7 +353,6 @@ function handleVerifyEmail(db: MockDb, body: unknown): AuthResponse {
     password: pending.password,
     role: "hr_admin",
     employeeId: null,
-    employeeCode: null,
     isActive: true,
   }
 
@@ -613,7 +612,6 @@ async function handleCheckIn(db: MockDb, user: MockUser, body: unknown): Promise
   const record: AttendanceRecord = {
     id: `att_${createUuid()}`,
     employeeId: employee.id,
-    employeeCode: employee.id,
     employeeName: employee.fullName,
     workDate,
     checkInAt: new Date().toISOString(),
@@ -741,9 +739,7 @@ function handleAttendanceList(
       const matchesDate = !date || record.workDate === date
       const matchesEmployee = !employeeId || record.employeeId === employeeId
       const matchesQuery =
-        !query ||
-        record.employeeName.toLowerCase().includes(query) ||
-        record.employeeCode.toLowerCase().includes(query)
+        !query || record.employeeName.toLowerCase().includes(query)
       return matchesDate && matchesEmployee && matchesQuery
     })
     .sort((a, b) => b.checkInAt.localeCompare(a.checkInAt))
@@ -997,7 +993,6 @@ function handleLeaveCreate(db: MockDb, user: MockUser, body: unknown): LeaveRequ
   const leave: LeaveRequest = {
     id: `lv_${createUuid()}`,
     employeeId: employee.id,
-    employeeCode: employee.id,
     employeeName: employee.fullName,
     type,
     durationType,
@@ -1090,7 +1085,6 @@ function handleCorrectionCreate(
   const correction: AttendanceCorrection = {
     id: `cor_${createUuid()}`,
     employeeId: employee.id,
-    employeeCode: employee.id,
     employeeName: employee.fullName,
     workDate,
     time,

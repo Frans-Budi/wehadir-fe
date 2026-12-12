@@ -36,7 +36,6 @@ export interface MockUser {
   password: string
   role: Role
   employeeId: string | null
-  employeeCode: string | null
   isActive: boolean
 }
 
@@ -221,7 +220,6 @@ function createSeedDb(): MockDb {
       password: "password123",
       role: "hr_admin",
       employeeId: null,
-      employeeCode: null,
       isActive: true,
     },
     {
@@ -232,7 +230,6 @@ function createSeedDb(): MockDb {
       password: "password123",
       role: "employee",
       employeeId: "emp_001",
-      employeeCode: "EMP-001",
       isActive: true,
     },
     {
@@ -243,7 +240,6 @@ function createSeedDb(): MockDb {
       password: "password123",
       role: "employee",
       employeeId: "emp_002",
-      employeeCode: "EMP-002",
       isActive: true,
     },
     {
@@ -254,7 +250,6 @@ function createSeedDb(): MockDb {
       password: "password123",
       role: "employee",
       employeeId: "emp_003",
-      employeeCode: "EMP-003",
       isActive: false,
     },
   ]
@@ -286,8 +281,7 @@ function createSeedDb(): MockDb {
       attendance.push({
         id: `att_${workDate}_${employee.id}`,
         employeeId: employee.id,
-          employeeCode: employee.id,
-        employeeName: employee.fullName,
+          employeeName: employee.fullName,
         workDate,
         checkInAt: new Date(`${workDate}T${hour}:${minute}:00.000Z`).toISOString(),
         checkOutAt: new Date(`${workDate}T${outHour}:${outMinute}:00.000Z`).toISOString(),
@@ -307,7 +301,6 @@ function createSeedDb(): MockDb {
     attendance.push({
       id: `att_${today}_${rina.id}`,
       employeeId: rina.id,
-      employeeCode: rina.id,
       employeeName: rina.fullName,
       workDate: today,
       // 08:12 WIB — inside the default 08:00 clock-in window and on time.
@@ -361,7 +354,6 @@ function createSeedCorrections(employees: Employee[]): AttendanceCorrection[] {
     corrections.push({
       id: `cor_${createUuid()}`,
       employeeId: employee.id,
-        employeeCode: employee.id,
       employeeName: employee.fullName,
       workDate,
       time,
@@ -437,7 +429,6 @@ function createSeedLeaves(employees: Employee[]): LeaveRequest[] {
     leaves.push({
       id: `lv_${employeeId}_${type}_${startDate}`,
       employeeId: employee.id,
-        employeeCode: employee.id,
       employeeName: employee.fullName,
       type,
       durationType: "day",
@@ -648,7 +639,6 @@ export function toAuthUser(user: MockUser, company?: Company): AuthUser {
     email: user.email,
     role: user.role,
     employeeId: user.employeeId,
-    employeeCode: user.employeeCode,
     companyId: user.companyId,
     companyName: company?.name ?? null,
   }

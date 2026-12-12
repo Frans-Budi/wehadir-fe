@@ -19,7 +19,6 @@ export interface AuthUser {
   email: string
   role: Role
   employeeId: string | null
-  employeeCode: string | null
   companyId: string | null
   companyName: string | null
 }
@@ -60,7 +59,6 @@ export interface EmployeeSummary {
 export interface AttendanceRecord {
   id: string
   employeeId: string
-  employeeCode: string
   employeeName: string
   workDate: string
   checkInAt: string
@@ -83,7 +81,6 @@ export type AttendanceCorrectionStatus = "pending" | "approved" | "rejected"
 export interface AttendanceCorrection {
   id: string
   employeeId: string
-  employeeCode: string
   employeeName: string
   /** YYYY-MM-DD in Asia/Jakarta. */
   workDate: string
@@ -125,7 +122,6 @@ export type LeaveStatus = "pending" | "approved" | "rejected"
 export interface LeaveRequest {
   id: string
   employeeId: string
-  employeeCode: string
   employeeName: string
   type: LeaveType
   durationType: LeaveDurationType
