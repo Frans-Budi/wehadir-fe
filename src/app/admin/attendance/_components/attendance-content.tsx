@@ -19,13 +19,17 @@ import {
 } from "@/lib/date";
 import {
   useAttendanceList,
+  useCorrectionsList,
   useDailySummary,
 } from "@/features/attendance/hooks/use-attendance";
+import {
+  buildDailyAttendanceRows,
+} from "@/features/attendance/lib/daily-rows";
 import { createAttendanceColumns } from "./attendance-columns";
 import { AttendanceMobileCard } from "./attendance-mobile-card";
-import type { AttendanceRecord } from "@/types/models";
 
-const EMPTY_ATTENDANCE: AttendanceRecord[] = [];
+const DAY_PAGE_SIZE = 100;
+const PAGE_SIZE = 10;
 
 export function AttendanceContent() {
   const router = useRouter();
@@ -54,19 +58,39 @@ export function AttendanceContent() {
 
   const query = useAttendanceList({
     date: selectedDate,
-    page: pageParam,
+    page: 1,
+    pageSize: DAY_PAGE_SIZE,
   });
+  const correctionsQuery = useCorrectionsList({ status: "approved" });
   const summaryQuery = useDailySummary(selectedDate);
   const summary = summaryQuery.data;
 
+  const rows = useMemo(
+    () =>
+      buildDailyAttendanceRows(
+        query.data?.items ?? [],
+        (correctionsQuery.data?.items ?? []).filter(
+          (correction) => correction.workDate === selectedDate,
+        ),
+      ),
+    [query.data, correctionsQuery.data, selectedDate],
+  );
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const currentPage = Math.min(pageParam, totalPages);
+  const visibleRows = rows.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
+
   useEffect(() => {
-    if (query.data && pageParam > query.data.totalPages) {
+    if (rows.length > 0 && pageParam > totalPages) {
       replaceParams((next) => {
-        if (query.data && query.data.totalPages <= 1) next.delete("page");
-        else next.set("page", String(query.data?.totalPages ?? 1));
+        if (totalPages <= 1) next.delete("page");
+        else next.set("page", String(totalPages));
       });
     }
-  }, [pageParam, query.data, replaceParams]);
+  }, [pageParam, rows.length, totalPages, replaceParams]);
 
   const from = useMemo(() => {
     const search = searchParams.toString();
@@ -143,28 +167,31 @@ export function AttendanceContent() {
         )}
       </div>
 
-      {query.isError ? (
+      {query.isError || correctionsQuery.isError ? (
         <ErrorState
           title="Catatan absensi tidak dapat dimuat"
-          description={getErrorMessage(query.error)}
-          onRetry={() => void query.refetch()}
+          description={getErrorMessage(query.error ?? correctionsQuery.error)}
+          onRetry={() => {
+            void query.refetch();
+            void correctionsQuery.refetch();
+          }}
         />
       ) : (
         <DataTable
           columns={columns}
-          data={query.data?.items ?? EMPTY_ATTENDANCE}
-          isLoading={query.isPending}
-          pageIndex={pageParam - 1}
-          pageSize={query.data?.pageSize ?? 10}
-          pageCount={query.data?.totalPages ?? 1}
-          total={query.data?.total ?? 0}
+          data={visibleRows}
+          isLoading={query.isPending || correctionsQuery.isPending}
+          pageIndex={currentPage - 1}
+          pageSize={PAGE_SIZE}
+          pageCount={totalPages}
+          total={rows.length}
           onPageChange={goToPage}
           mobileRow={(record) => <AttendanceMobileCard record={record} from={from} />}
           emptyState={
             <EmptyState
               icon={CalendarCheckIcon}
               title="Belum ada yang absen pada tanggal ini."
-              description="Catatan muncul setelah karyawan melakukan check-in."
+              description="Catatan muncul setelah karyawan check-in atau pengajuan lupa absennya disetujui."
               className="border-0 bg-transparent"
             />
           }

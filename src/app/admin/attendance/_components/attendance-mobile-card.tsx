@@ -3,15 +3,14 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { getAttendanceDetailHref } from "@/features/attendance/lib/detail-href"
-import { formatJakartaTime } from "@/lib/date"
+import type { AttendanceRow } from "@/features/attendance/lib/daily-rows"
 import { getInitials } from "@/lib/utils"
-import type { AttendanceRecord } from "@/types/models"
 
 export function AttendanceMobileCard({
   record,
   from,
 }: {
-  record: AttendanceRecord
+  record: AttendanceRow
   from: string
 }) {
   return (
@@ -27,28 +26,33 @@ export function AttendanceMobileCard({
         <p className="mt-0.5 text-xs text-muted-foreground">
           Masuk{" "}
           <span className="font-mono text-foreground">
-            {formatJakartaTime(record.checkInAt)}
+            {record.checkIn?.label ?? "—"}
           </span>
           {" · "}Keluar{" "}
           <span className="font-mono text-foreground">
-            {record.checkOutAt ? formatJakartaTime(record.checkOutAt) : "—"}
+            {record.checkOut?.label ?? "—"}
           </span>
+          {(record.checkIn?.corrected || record.checkOut?.corrected) && (
+            <span className="ml-1 text-primary">(koreksi disetujui)</span>
+          )}
         </p>
       </div>
 
-      <Link
-        href={getAttendanceDetailHref(record.id, from)}
-        className="shrink-0 text-sm font-medium text-primary hover:underline"
-      >
-        Detail
-        <HugeiconsIcon
-          icon={ArrowRight01Icon}
-          size={14}
-          strokeWidth={1.8}
-          className="ml-0.5 inline-block align-[-2px]"
-          aria-hidden="true"
-        />
-      </Link>
+      {record.detailId && (
+        <Link
+          href={getAttendanceDetailHref(record.detailId, from)}
+          className="shrink-0 text-sm font-medium text-primary hover:underline"
+        >
+          Detail
+          <HugeiconsIcon
+            icon={ArrowRight01Icon}
+            size={14}
+            strokeWidth={1.8}
+            className="ml-0.5 inline-block align-[-2px]"
+            aria-hidden="true"
+          />
+        </Link>
+      )}
     </div>
   )
 }
