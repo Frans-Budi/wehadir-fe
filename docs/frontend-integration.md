@@ -181,11 +181,12 @@ Bila memakai **Opsi B (lokal)** — akun seed sudah tersedia:
 
 Jika alur di atas lancar, integrasi selesai. Sisanya bagian referensi.
 
-### Alternatif yang sengaja TIDAK direkomendasikan (per hari ini)
+### Alternatif: memanggil API langsung dari browser (butuh CORS di gateway)
 
 | Opsi | Status | Alasan |
 |---|---|---|
-| `NEXT_PUBLIC_API_BASE_URL=https://wehadir.fransbudi.my.id` (atau `http://localhost:3001`) | ❌ belum bisa | Browser memblokir request cross-origin `credentials: "include"` tanpa `Access-Control-Allow-Credentials` — gateway belum memasang header CORS (preflight dijawab 204 tanpa `Access-Control-Allow-Origin`). Bila kelak dibutuhkan, tambahkan allowlist CORS di gateway dulu. |
+| Proxy same-origin (Langkah 2) | ✅ direkomendasikan | Tanpa CORS, cookie selalu same-origin, jalan untuk VPS maupun lokal |
+| `NEXT_PUBLIC_API_BASE_URL=https://wehadir.fransbudi.my.id` | ✅ bisa, bila origin FE ada di allowlist gateway | Gateway sudah mendukung CORS lewat env `CORS_ALLOWED_ORIGINS` (allowlist, bukan wildcard). Pastikan origin FE — mis. `https://wehadir-app.fransbudi.my.id` — tercantum di env gateway, lalu redeploy. Berlaku juga untuk `http://localhost:3000` saat FE dev memanggil API VPS langsung. Catatan: cookie sesi `SameSite=Lax` tetap terkirim antar subdomain `*.fransbudi.my.id` (same-site), tapi TIDAK terkirim dari `localhost` (different site) — untuk FE dev lokal, tetap pakai proxy. |
 | Menembak service `:4001–:4003` langsung dari browser | ❌ dilarang | Bypass gateway = tidak ada introspeksi sesi, context header tidak dibuat. Semua endpoint service-nya juga mengharuskan header internal gateway. |
 
 ---
@@ -281,7 +282,7 @@ Urutan ini mencakup semua alur PRD (US1–US8) dengan data nyata. Catatan: akun 
 |---|---|---|
 | Login 401 terus padahal akun benar | Gateway/service belum jalan, **atau** memakai VPS yang belum punya akun seed | Lokal: `curl https://…` ganti `http://localhost:3001/api/health` dan hidupkan service yang `false`. VPS: akun seed demo tidak ada — daftar akun sendiri lewat `/register` (bagian 5) |
 | Request `/api/*` balik HTML/404 dari `:3000` | Rewrite `next.config.ts` belum dipasang | Lihat Langkah 2 |
-| Browser console: `CORS` / `Failed to fetch` | `NEXT_PUBLIC_API_BASE_URL` terisi `http://localhost:3001` (cross-origin) | Kosongkan lagi; pakai rewrite same-origin |
+| Browser console: `CORS` / `Failed to fetch` | `NEXT_PUBLIC_API_BASE_URL` terisi tetapi origin FE belum ada di `CORS_ALLOWED_ORIGINS` gateway | Tambahkan origin FE ke env `CORS_ALLOWED_ORIGINS` gateway (dipisah koma) lalu redeploy — atau kembali pakai jalur proxy same-origin |
 | Setelah login tetap dianggap belum login | Cookie tidak terkirim karena request lintas origin | Sama di atas — pastikan lewat proxy `:3000` |
 | Clock in gagal `PHOTO_REQUIRED` | File belum dipilih / field FormData bukan `photo` | Cek nama field `photo` |
 | Clock in gagal `CLOCK_IN_TOO_EARLY` | Belum 60 menit sebelum jam masuk perusahaan | Ubah jam kerja via `/admin/settings` (akun HR) atau tunggu |
