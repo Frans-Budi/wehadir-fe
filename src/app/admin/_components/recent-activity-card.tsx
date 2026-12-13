@@ -2,24 +2,56 @@
 
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  CalendarCheckIcon,
-  CheckmarkCircle02Icon,
-} from "@hugeicons/core-free-icons";
+import { CalendarCheckIcon, Login03Icon, Logout03Icon } from "@hugeicons/core-free-icons";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { useAttendanceList } from "@/features/attendance/hooks/use-attendance";
 import { getErrorMessage } from "@/lib/api-error";
+import type { AttendanceRecord } from "@/types/models";
 import { formatJakartaTime, formatWorkDateShort } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
 const MAX_ITEMS = 5;
 
+type AttendanceActivity = {
+  key: string;
+  employeeName: string;
+  workDate: string;
+  kind: "check_in" | "check_out";
+  at: string;
+};
+
+function buildActivities(records: AttendanceRecord[]): AttendanceActivity[] {
+  const events: AttendanceActivity[] = [];
+
+  for (const record of records) {
+    events.push({
+      key: `${record.id}:check-in`,
+      employeeName: record.employeeName,
+      workDate: record.workDate,
+      kind: "check_in",
+      at: record.checkInAt,
+    });
+
+    if (record.checkOutAt) {
+      events.push({
+        key: `${record.id}:check-out`,
+        employeeName: record.employeeName,
+        workDate: record.workDate,
+        kind: "check_out",
+        at: record.checkOutAt,
+      });
+    }
+  }
+
+  return events.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+}
+
 export function RecentActivityCard({ className }: { className?: string }) {
   const query = useAttendanceList({ page: 1 });
-  const items = (query.data?.items ?? []).slice(0, MAX_ITEMS);
+  const items = buildActivities(query.data?.items ?? []).slice(0, MAX_ITEMS);
 
   return (
     <Card className={cn("gap-0 overflow-hidden p-0 shadow-sm", className)}>
@@ -59,30 +91,42 @@ export function RecentActivityCard({ className }: { className?: string }) {
         <EmptyState
           icon={CalendarCheckIcon}
           title="Belum ada aktivitas absensi"
-          description="Aktivitas muncul setelah karyawan mengirim check-in."
+          description="Aktivitas muncul setelah karyawan mengirim check-in atau check-out."
           className="border-0 bg-transparent"
         />
       ) : (
         <ul className="divide-y">
-          {items.map((record) => (
-            <li key={record.id} className="flex items-center gap-3 px-5 py-3.5">
-              <span
-                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-success/10 text-success"
-                aria-hidden="true"
-              >
-                <HugeiconsIcon icon={CheckmarkCircle02Icon} size={18} strokeWidth={2} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{record.employeeName}</p>
-                <p className="truncate text-sm text-muted-foreground">
-                  Check-in · {formatWorkDateShort(record.workDate)}
+          {items.map((activity) => {
+            const isCheckOut = activity.kind === "check_out";
+
+            return (
+              <li key={activity.key} className="flex items-center gap-3 px-5 py-3.5">
+                <span
+                  className={cn(
+                    "flex size-10 shrink-0 items-center justify-center rounded-full",
+                    isCheckOut ? "bg-primary/10 text-primary" : "bg-success/10 text-success",
+                  )}
+                  aria-hidden="true"
+                >
+                  <HugeiconsIcon
+                    icon={isCheckOut ? Logout03Icon : Login03Icon}
+                    size={18}
+                    strokeWidth={2}
+                  />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{activity.employeeName}</p>
+                  <p className="truncate text-sm text-muted-foreground">
+                    {isCheckOut ? "Check-out" : "Check-in"} ·{" "}
+                    {formatWorkDateShort(activity.workDate)}
+                  </p>
+                </div>
+                <p className="shrink-0 font-semibold text-tabular">
+                  {formatJakartaTime(activity.at)}
                 </p>
-              </div>
-              <p className="shrink-0 font-semibold text-tabular">
-                {formatJakartaTime(record.checkInAt)}
-              </p>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
     </Card>
