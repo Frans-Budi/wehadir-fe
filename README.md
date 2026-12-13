@@ -190,3 +190,5 @@ src/
 | `npm run start` | Menjalankan hasil build |
 | `npm run lint` | ESLint (`eslint-config-next`) |
 | `npm run typecheck` | Generate route types + TypeScript (`next typegen && tsc --noEmit`) |
+
+<!-- redeploy test: Coolify webhook trigger - $(date +) -->
