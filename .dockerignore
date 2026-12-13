@@ -1,0 +1,15 @@
+node_modules
+.next
+tsconfig.tsbuildinfo
+next-env.d.ts
+
+# Never ship env/secrets into the image
+.env
+.env.*
+!.env.example
+
+# Repo assets not needed for the build
+.git
+.gitignore
+docs
+*.md
