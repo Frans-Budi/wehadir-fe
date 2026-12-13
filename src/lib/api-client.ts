@@ -2,7 +2,7 @@
 
 import { ApiError, getStatusMessage, isApiError, type ApiErrorDetails } from "./api-error"
 import { AUTH_UNAUTHORIZED_EVENT } from "./auth-events"
-import { apiBaseUrl, isMockMode } from "./env"
+import { apiBaseUrl } from "./env"
 
 type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE"
 
@@ -28,20 +28,6 @@ function notifyUnauthorized(path: string, error: unknown) {
 }
 
 async function request<T>(path: string, options: RequestOptions): Promise<T> {
-  if (isMockMode) {
-    try {
-      const { handleMockRequest } = await import("@/mocks/server")
-      return await handleMockRequest<T>(
-        options.method,
-        path,
-        options.formData ?? options.body,
-      )
-    } catch (error) {
-      notifyUnauthorized(path, error)
-      throw error
-    }
-  }
-
   const url = `${apiBaseUrl}${path}`
   const headers = new Headers({ Accept: "application/json" })
   let body: BodyInit | undefined

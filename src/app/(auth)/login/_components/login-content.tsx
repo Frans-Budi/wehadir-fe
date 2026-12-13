@@ -5,8 +5,6 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Shield01Icon, UserIcon } from "@hugeicons/core-free-icons";
 import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { getErrorMessage } from "@/lib/api-error";
@@ -27,21 +25,6 @@ import {
 import { AuthFootnote } from "../../_components/auth-footnote";
 import { AuthLink } from "../../_components/auth-link";
 import { AuthSubtitle } from "../../_components/auth-subtitle";
-
-const DEMO_ACCOUNTS = [
-  {
-    label: "Karyawan",
-    email: "budi@absensi.test",
-    password: "password123",
-    icon: UserIcon,
-  },
-  {
-    label: "HR Admin",
-    email: "hr@absensi.test",
-    password: "password123",
-    icon: Shield01Icon,
-  },
-] as const;
 
 export function LoginContent() {
   const { login, loginPending } = useAuth();
@@ -67,12 +50,6 @@ export function LoginContent() {
       setFormError(message);
       toast.error(message);
     }
-  }
-
-  function fillDemoAccount(email: string, password: string) {
-    setFormError(null);
-    form.reset({ email, password });
-    form.setFocus("email");
   }
 
   return (
@@ -167,43 +144,6 @@ export function LoginContent() {
         <AuthFootnote className="mt-2 text-xs">
           Akun karyawan dibuat oleh HR melalui dasbor.
         </AuthFootnote>
-
-        <div className="mt-7 border-t border-border pt-5">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-              Akun demo
-            </p>
-            <p className="font-mono text-[11px] text-muted-foreground">
-              password123
-            </p>
-          </div>
-
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            {DEMO_ACCOUNTS.map((account) => (
-              <AuthButton
-                key={account.email}
-                type="button"
-                variant="outline"
-                size="md"
-                disabled={loginPending}
-                onClick={() =>
-                  fillDemoAccount(account.email, account.password)
-                }
-              >
-                <HugeiconsIcon
-                  icon={account.icon}
-                  size={16}
-                  strokeWidth={1.8}
-                  className="text-[#0d7d57] dark:text-[#5ee0a9]"
-                />
-                {account.label}
-              </AuthButton>
-            ))}
-          </div>
-          <p className="mt-3 text-center text-[11px] text-muted-foreground/80">
-            Klik untuk mengisi email dan password otomatis.
-          </p>
-        </div>
       </div>
     </AuthShell>
   );

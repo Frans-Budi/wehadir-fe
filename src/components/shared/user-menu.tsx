@@ -5,11 +5,9 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowDown01Icon,
   Logout03Icon,
-  Refresh01Icon,
   Settings01Icon,
   UserCircleIcon,
 } from "@hugeicons/core-free-icons";
-import { toast } from "sonner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,8 +19,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/features/auth/hooks/use-auth";
-import { isMockMode } from "@/lib/env";
-import { resetDb } from "@/mocks/db";
 import { cn, getInitials } from "@/lib/utils";
 
 const avatarClassName =
@@ -133,26 +129,6 @@ export function UserMenu() {
           )}
           Keluar
         </DropdownMenuItem>
-
-        {isMockMode && (
-          <>
-            <DropdownMenuSeparator />
-
-            <DropdownMenuItem
-              variant="destructive"
-              className="gap-2.5 py-2"
-              onSelect={(event) => {
-                event.preventDefault();
-                resetDb();
-                toast.info("Data demo direset. Memuat ulang halaman…");
-                window.setTimeout(() => window.location.reload(), 600);
-              }}
-            >
-              <HugeiconsIcon icon={Refresh01Icon} strokeWidth={1.8} />
-              Reset data demo
-            </DropdownMenuItem>
-          </>
-        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

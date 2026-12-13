@@ -221,15 +221,6 @@ export function RegisterOtpContent() {
             {resendPending ? "Mengirim…" : "Kirim ulang kode"}
           </AuthInlineAction>
         </div>
-
-        {challenge.demoCode && (
-          <p className="mt-8 text-center text-xs text-muted-foreground">
-            Mode demo · kode:{" "}
-            <span className="font-mono text-sm font-semibold tracking-[0.2em] text-foreground">
-              {challenge.demoCode}
-            </span>
-          </p>
-        )}
       </div>
     </div>
   );

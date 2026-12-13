@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { CompanySwitcher } from "@/components/shared/company-switcher";
-import { DemoModeBadge } from "@/components/shared/demo-mode-badge";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { UserMenu } from "@/components/shared/user-menu";
 
@@ -25,7 +24,6 @@ export function AppHeader({
         <CompanySwitcher />
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-        <DemoModeBadge />
         <ThemeToggle />
         <UserMenu />
       </div>
