@@ -63,7 +63,7 @@ cp .env.example .env.local
 
 Nilai `NEXT_PUBLIC_*` dibaca oleh browser, jadi jangan menaruh secret di sana.
 
-Kontrak API yang diharapkan (dipakai oleh mode mock dan mode real):
+Kontrak API yang diharapkan (diimplementasikan backend Wehadir, diteruskan lewat proxy `/api/*`):
 
 | Method | Endpoint | Akses |
 |---|---|---|

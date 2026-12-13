@@ -128,7 +128,7 @@ export function ProfileContent() {
                 className={cn("text-muted-foreground")}
               />
               <p className="text-xs text-muted-foreground">
-                Email tidak dapat diubah pada demo ini.
+                Email tidak dapat diubah. Hubungi HR untuk perubahan email.
               </p>
             </Field>
           </div>
