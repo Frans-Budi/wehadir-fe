@@ -148,7 +148,8 @@ export function LupaAbsenSheet({
                 <Input
                   id="correctionTime"
                   type="time"
-                  className="[&::-webkit-calendar-picker-indicator]:hidden"
+                  step={60}
+                  autoComplete="off"
                   disabled={isPending}
                   aria-invalid={Boolean(form.formState.errors.time)}
                   {...form.register("time")}
