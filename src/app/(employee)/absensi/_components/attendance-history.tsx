@@ -16,7 +16,7 @@ import {
 } from "@/features/attendance/hooks/use-attendance";
 import { getMyAttendanceDetailHref } from "@/features/attendance/lib/detail-href";
 import { getErrorMessage } from "@/lib/api-error";
-import { formatJakartaTime, getJakartaDateString, getPreviousWorkdays } from "@/lib/date";
+import { formatJakartaTime, addCalendarDays, getJakartaDateString } from "@/lib/date";
 import type {
   AttendanceCorrection,
   AttendanceCorrectionType,
@@ -24,7 +24,8 @@ import type {
 } from "@/types/models";
 
 const PAGE_SIZE = 5;
-const HISTORY_WORKDAYS = 15;
+/** Calendar days shown, including weekends — corrections may target any date. */
+const HISTORY_DAYS = 15;
 
 type CorrectionPair = Partial<Record<AttendanceCorrectionType, AttendanceCorrection>>;
 
@@ -61,7 +62,12 @@ export function AttendanceHistory() {
   const [page, setPage] = useState(1);
 
   const workdays = useMemo(
-    () => [getJakartaDateString(), ...getPreviousWorkdays(HISTORY_WORKDAYS)],
+    () => [
+      getJakartaDateString(),
+      ...Array.from({ length: HISTORY_DAYS }, (_, index) =>
+        addCalendarDays(getJakartaDateString(), -(index + 1)),
+      ),
+    ],
     [],
   );
 
@@ -189,16 +195,28 @@ function ClockCell({
   correction?: AttendanceCorrection;
 }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0" title={correction?.reason ?? undefined}>
       <p className="text-[11px] text-muted-foreground">{label}</p>
+
       {time ? (
         <p className="mt-0.5 truncate font-mono text-sm text-tabular">{time}</p>
       ) : correction ? (
-        <div className="mt-0.5">
-          <CorrectionStatusBadge status={correction.status} />
-        </div>
+        <p className="mt-0.5 truncate font-mono text-sm text-tabular">
+          {correction.time}
+        </p>
       ) : (
         <p className="mt-0.5 font-mono text-sm text-muted-foreground">-</p>
+      )}
+
+      {correction && (
+        <div className="mt-1 flex items-center gap-1.5">
+          <CorrectionStatusBadge status={correction.status} />
+          {time && (
+            <span className="truncate font-mono text-[11px] text-muted-foreground text-tabular">
+              koreksi {correction.time}
+            </span>
+          )}
+        </div>
       )}
     </div>
   );
