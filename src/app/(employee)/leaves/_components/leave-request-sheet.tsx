@@ -142,7 +142,9 @@ export function LeaveRequestSheet({
       const field = getErrorField(error);
       const message = getErrorMessage(error);
 
-      if (field && FORM_FIELDS.includes(field as (typeof FORM_FIELDS)[number])) {
+      const hiddenField = !isHourly && (field === "startTime" || field === "endTime");
+
+      if (field && FORM_FIELDS.includes(field as (typeof FORM_FIELDS)[number]) && !hiddenField) {
         form.setError(field as keyof LeaveRequestFormValues, { message });
         return;
       }
