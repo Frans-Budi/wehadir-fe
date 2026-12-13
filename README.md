@@ -111,6 +111,7 @@ Cookie sesi, validasi peran, dan URL foto bertanda tangan tetap menjadi tanggung
 | `/admin/attendance/:attendanceId` | HR | Detail foto dan metadata | HR + hanya baca |
 | `/admin/leaves` | HR | Cuti & izin, filter status, setujui/tolak | HR |
 | `/admin/leaves/:leaveId` | HR | Detail pengajuan + keputusan Setujui/Tolak | HR |
+| `/admin/corrections` | HR | Antrean "Lupa Absen", filter status, setujui/tolak | HR |
 | `/admin/settings` | HR | Pengaturan perusahaan (nama + alamat) | HR |
 | `/admin/profile` | HR | Profil akun (nama; email read-only) | HR |
 | `/403` | Semua | Akses ditolak | — |

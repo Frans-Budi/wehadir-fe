@@ -3,7 +3,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getJakartaDateString } from "@/lib/date";
 import type { AttendanceRecord } from "@/types/models";
-import { attendanceApi, attendanceKeys, type AttendanceListParams } from "../api/attendance-api";
+import {
+  attendanceApi,
+  attendanceKeys,
+  type AttendanceListParams,
+  type CorrectionDecision,
+  type CorrectionListParams,
+} from "../api/attendance-api";
 import type { LupaAbsenFormValues } from "../schemas/lupa-absen.schema";
 
 export function useTodayAttendance(date: string = getJakartaDateString()) {
@@ -60,6 +66,8 @@ export function useMyCorrections() {
   return useQuery({
     queryKey: attendanceKeys.myCorrections(),
     queryFn: attendanceApi.myCorrections,
+    // HR decisions happen on another device; refresh when the tab regains focus.
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -67,6 +75,34 @@ export function useMyAttendanceHistory() {
   return useQuery({
     queryKey: attendanceKeys.history(),
     queryFn: attendanceApi.history,
+    refetchOnWindowFocus: true,
+  });
+}
+
+export function useCorrectionsList(params: CorrectionListParams) {
+  return useQuery({
+    queryKey: attendanceKeys.correctionList(params),
+    queryFn: () => attendanceApi.listCorrections(params),
+  });
+}
+
+export function useDecideCorrection() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ correctionId, status }: { correctionId: string; status: CorrectionDecision }) =>
+      attendanceApi.decideCorrection(correctionId, status),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: attendanceKeys.corrections(),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: attendanceKeys.lists(),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: attendanceKeys.dailySummaries(),
+      });
+    },
   });
 }
 

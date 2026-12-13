@@ -2,6 +2,7 @@ import { api, toQueryString } from "@/lib/api-client";
 import { getJakartaDateString } from "@/lib/date";
 import type {
   AttendanceCorrection,
+  AttendanceCorrectionStatus,
   AttendanceRecord,
   AttendanceResponse,
   DailyAttendanceSummary,
@@ -13,7 +14,14 @@ export interface AttendanceListParams {
   employeeId?: string;
   query?: string;
   page?: number;
+  pageSize?: number;
 }
+
+export interface CorrectionListParams {
+  status?: AttendanceCorrectionStatus | "all";
+}
+
+export type CorrectionDecision = Exclude<AttendanceCorrectionStatus, "pending">;
 
 function buildClockFormData(photo: File, note?: string): FormData {
   const formData = new FormData();
@@ -42,6 +50,16 @@ export const attendanceApi = {
   submitCorrection: (input: LupaAbsenFormValues) =>
     api.post<AttendanceCorrection>("/api/attendance/corrections", input),
 
+  listCorrections: (params: CorrectionListParams = {}) =>
+    api.get<{ items: AttendanceCorrection[] }>(
+      `/api/attendance/corrections${toQueryString(params)}`,
+    ),
+
+  decideCorrection: (correctionId: string, status: CorrectionDecision) =>
+    api.patch<AttendanceCorrection>(`/api/attendance/corrections/${correctionId}`, {
+      status,
+    }),
+
   list: (params: AttendanceListParams = {}) =>
     api.get<AttendanceResponse>(`/api/attendance${toQueryString(params)}`),
 
@@ -62,6 +80,9 @@ export const attendanceKeys = {
   history: () => [...attendanceKeys.all, "history"] as const,
   corrections: () => [...attendanceKeys.all, "corrections"] as const,
   myCorrections: () => [...attendanceKeys.corrections(), "me"] as const,
+  correctionLists: () => [...attendanceKeys.corrections(), "list"] as const,
+  correctionList: (params: CorrectionListParams) =>
+    [...attendanceKeys.correctionLists(), params] as const,
   detail: (attendanceId: string) => [...attendanceKeys.all, "detail", attendanceId] as const,
   dailySummaries: () => [...attendanceKeys.all, "daily-summary"] as const,
   dailySummary: (date: string) => [...attendanceKeys.dailySummaries(), date] as const,

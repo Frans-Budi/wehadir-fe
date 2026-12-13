@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AlarmClockOffIcon,
   CalendarCheckIcon,
   CalendarOffIcon,
   Home09Icon,
@@ -34,6 +35,11 @@ const adminMainNavItems = [
     label: "Cuti & Izin",
     href: "/admin/leaves",
     icon: CalendarOffIcon,
+  },
+  {
+    label: "Lupa Absen",
+    href: "/admin/corrections",
+    icon: AlarmClockOffIcon,
   },
 ] as const satisfies ReadonlyArray<SidebarNavItem>;
 
