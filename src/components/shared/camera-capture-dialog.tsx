@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Camera01Icon, Image01Icon } from "@hugeicons/core-free-icons";
+import { Camera01Icon, Image01Icon, SwitchCameraIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -47,6 +47,8 @@ export function CameraCaptureDialog({
   const streamRef = useRef<MediaStream | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
+  const [hasMultipleCameras, setHasMultipleCameras] = useState(false);
 
   const attachVideo = useCallback((node: HTMLVideoElement | null) => {
     videoRef.current = node;
@@ -57,7 +59,11 @@ export function CameraCaptureDialog({
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      // Every capture session starts on the rear camera again.
+      setFacingMode("environment");
+      return;
+    }
 
     let cancelled = false;
     setReady(false);
@@ -70,9 +76,16 @@ export function CameraCaptureDialog({
       }
 
       try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        if (!cancelled) {
+          setHasMultipleCameras(
+            devices.filter((device) => device.kind === "videoinput").length > 1,
+          );
+        }
+
         const stream = await navigator.mediaDevices.getUserMedia({
           video: {
-            facingMode: { ideal: "environment" },
+            facingMode: { ideal: facingMode },
             width: { ideal: 1280 },
             height: { ideal: 720 },
           },
@@ -102,7 +115,11 @@ export function CameraCaptureDialog({
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     };
-  }, [open]);
+  }, [open, facingMode]);
+
+  function toggleFacingMode() {
+    setFacingMode((mode) => (mode === "environment" ? "user" : "environment"));
+  }
 
   async function handleCapture() {
     const video = videoRef.current;
@@ -166,6 +183,16 @@ export function CameraCaptureDialog({
             <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm leading-relaxed text-white/90">
               {error}
             </div>
+          )}
+          {ready && !error && hasMultipleCameras && (
+            <button
+              type="button"
+              onClick={toggleFacingMode}
+              aria-label="Ganti kamera depan atau belakang"
+              className="absolute top-3 right-3 flex size-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition-colors outline-none hover:bg-black/70 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+            >
+              <HugeiconsIcon icon={SwitchCameraIcon} size={18} strokeWidth={1.8} />
+            </button>
           )}
         </div>
 
